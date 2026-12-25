@@ -72,8 +72,7 @@ function zustand(d) {
 function zeigeListe() {
   const l = $('liste'), alle = [...DECKS.values()].sort((a, b) => b.t - a.t), auf = d => { nimmDeck(d); gehe('vorbereiten'); }, bild = (d, o = {}) => { schriften(d); const f = neu('div', { className: 'folie' }), b = neu('button', { ariaLabel: `„${d.titel}“ öffnen`, onclick: () => auf(d), ...o }, f); requestAnimationFrame(() => new Buehne(f, true).zeige(d, 0, 9)); return b; };
   $('ablage').hidden = alle.length > 0; $('neuedatei').textContent = alle.length ? 'Neue Präsentation' : 'Datei wählen'; l.replaceChildren(); if (alle.length) {
-    const [d, ...rest] = alle; l.append(neu('div', { className: 'zuletzt' }, bild(d), neu('div', {}, neu('h1', { textContent: d.titel }), neu('p', { textContent: `${d.folien.length} Folien, ${zustand(d).kurz}` }), neu('button', { className: 'voll', textContent: 'Vortragen', onclick: () => { nimmDeck(d); setze(0); start0 = 0; gehe('regie'); } }), neu('button', { textContent: 'Ansehen und ändern', style: 'padding:0', onclick: () => auf(d) }))));
-    if (rest.length) l.append(neu('div', { id: 'weitere' }, ...rest.map(d => { const b = bild(d); b.append(neu('b', { textContent: d.titel })); return b; })));
+    l.append(neu('h1', { id: 'schriftzug' }, schreibe('Freihand')), neu('div', { id: 'weitere' }, ...alle.map(d => { const b = bild(d); b.append(neu('b', { textContent: d.titel }), neu('small', { textContent: `${d.folien.length} Folien, ${zustand(d).kurz}` })); return b; })));
   }
   $('fern').hidden = !fremd; if (fremd) $('fern').textContent = `Auf deinem anderen Gerät läuft „${fremd.titel}“. Hier fernsteuern`;
 }
