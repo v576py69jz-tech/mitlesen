@@ -29,7 +29,7 @@
   async function docxText(datei) { const z = await g.JSZip.loadAsync(datei), d = new DOMParser().parseFromString(await z.file('word/document.xml').async('string'), 'application/xml'); return [...d.getElementsByTagNameNS('*', 'p')].map(p => [...p.getElementsByTagNameNS('*', '*')].map(e => e.localName === 't' ? e.textContent : e.localName === 'br' ? '\n' : e.localName === 'tab' ? ' ' : '').join('')).join('\n'); }
 
   /* Anmerkungen in eckigen Klammern sind für dich, nicht zum Vorlesen. [Klick] bleibt als Marke stehen. */
-  function trennen(t) { const hinweis = []; const rede = t.replace(/\[([^\]]{3,})\]/g, (m, x) => /^(klick|click)/i.test(x) ? m : (hinweis.push(x), '')).replace(/^(?:Falls jemand (?:nach)?fragt|Nur falls)[^\n]*$/gim, m => (hinweis.push(m), '')); return { rede: rede.replace(/\n{2,}/g, '\n').trim(), hinweis }; }
+  function trennen(t) { const hinweis = [], worte = []; const rede = t.replace(/\[(?:stichworte?|stichwörter|schlagworte?|auslöser)\s*:\s*([^\]]+)\]/gi, (m, x) => (worte.push(...x.split(/[,;\n]/).map(s => s.trim()).filter(Boolean)), '')).replace(/\[([^\]]{3,})\]/g, (m, x) => /^(klick|click)/i.test(x) ? m : (hinweis.push(x), '')).replace(/^(?:Falls jemand (?:nach)?fragt|Nur falls)[^\n]*$/gim, m => (hinweis.push(m), '')); return { rede: rede.replace(/\n{2,}/g, '\n').trim(), hinweis, worte }; }
 
   /* deck: vorhandene Präsentation, zu der etwas dazukommt, oder null */
   async function einlesen(dateien, deck, sagen) {
@@ -49,7 +49,7 @@
       else throw { text: { ppt: 'Das alte Format .ppt kann ich nicht lesen. Speichere als .pptx oder PDF.', odp: 'Speichere die Präsentation als PDF oder .pptx.', doc: 'Das alte Format .doc kann ich nicht lesen. Speichere als .docx.' }[e] || `Mit „${d.name}“ kann ich nichts anfangen. Es gehen Claude Slides (.html), PowerPoint, Keynote und PDF, dazu Skripte als PDF, Word oder Text.` };
     }
     for (const [d, pdf] of hoch) if (deck || pdfF || ppt || cl) skript += await pdfText(pdf) + '\n'; else { pdfF = await pdfFolien(pdf, (a, b) => sagen(`Seite ${a} von ${b} …`)); name = d.name; }
-    if (!pdfF && !ppt && !cl && !deck) throw { text: 'Das ist nur ein Skript. Leg die Präsentation als PDF oder PowerPoint dazu.' };
+    if (!pdfF && !ppt && !cl && !deck) throw { text: 'Das ist nur Text ohne Folien. Leg die Präsentation als PDF oder PowerPoint dazu.' };
 
     /* PDF zu einer Präsentation mit Animationen: genaue Bilder für alle Folien ohne Animation, der Rest bleibt beweglich */
     const mische = (folien, bilder) => { const ab = bilder.length; bilder.push(...pdfF.bilder); let n = 0; folien.forEach((f, i) => { if (!f.bau?.length) { f.html = pdfF.folien[i].html.replace(/bild:(\d+)/g, (_, q) => 'bild:' + (+q + ab)); n++; } }); hin.push(`${n} Folien zeigen jetzt das genaue Bild aus der PDF. Folien mit Klick-Animationen bleiben nachgezeichnet, damit sie sich bewegen.`); };
@@ -59,18 +59,18 @@
     if (pdfF || ppt || cl) {
       const alt = deck, bewegt = cl || (ppt && ppt.folien.some(f => f.bau.length) ? ppt : null), basis = bewegt || pdfF || ppt;
       if (pdfF && ppt && basis === pdfF) notizen(basis.folien, ppt.folien);
-      deck = { id: alt ? alt.id : 'p' + Date.now().toString(36), titel: alt ? alt.titel : (cl?.titel || name.replace(/\.[^.]+$/, '')).replace(/[_]+/g, ' '), css: '', bilder: basis.bilder, schriften: cl?.schriften || [], links: cl?.links || [], t: Date.now(), folien: basis.folien.map(f => { const { rede, hinweis } = trennen(f.notiz || ''), x = { html: f.html, titel: f.titel, text: f.text, bau: f.bau || [], ankunft: f.ankunft || [], von: rede ? 'Notizen' : '', hinweis, auto: true }; x.teile = g.aufKlicks(rede, x); return x; }) };
-      if (alt) { const a = alt.folien.map(f => ({ titel: f.titel, text: f.text, notiz: f.teile.join('\n[Klick]\n'), von: f.von, probe: f.probe })); notizen(deck.folien, a, true); }
+      deck = { id: alt ? alt.id : 'p' + Date.now().toString(36), titel: alt ? alt.titel : (cl?.titel || name.replace(/\.[^.]+$/, '')).replace(/[_]+/g, ' '), css: '', bilder: basis.bilder, schriften: cl?.schriften || [], links: cl?.links || [], t: Date.now(), folien: basis.folien.map(f => { const { rede, hinweis, worte } = trennen(f.notiz || ''), x = { html: f.html, titel: f.titel, text: f.text, bau: f.bau || [], ankunft: f.ankunft || [], von: rede ? 'Notizen' : '', hinweis, worte, auto: true }; x.teile = g.aufKlicks(rede, x); return x; }) };
+      if (alt) { const a = alt.folien.map(f => ({ titel: f.titel, text: f.text, notiz: f.teile.join('\n[Klick]\n'), von: f.von, probe: f.probe, worte: f.worte })); notizen(deck.folien, a, true); }
       const nB = deck.folien.reduce((s, f) => s + f.bau.length, 0); if (nB) hin.push(`${nB} Klick-Animationen übernommen.`); if (basis === ppt && !gemischt) hin.push(ppt.ungenau ? 'Die Folien sind aus der PowerPoint-Datei nachgezeichnet, einzelne Elemente fehlen. Exportiere zusätzlich eine PDF und leg sie hier dazu, dann stimmt das Bild genau.' : 'Die Folien sind aus der PowerPoint-Datei nachgezeichnet. Sieh sie kurz durch. Weicht etwas ab, leg eine PDF dazu.');
     }
-    if (skript.trim()) { const r = g.verteile(skript, deck.folien); r.texte.forEach((t, i) => { if (t) { deck.folien[i].teile = g.aufKlicks(t, deck.folien[i]); deck.folien[i].von = 'Skript'; } }); hin.push(r.art === 'folien' ? 'Das Skript ist nach deinen Folien-Überschriften verteilt.' : 'Dein Skript hat keine Überschriften wie „Folie 3:“. Ich habe es nach Inhalt verteilt. Prüfe unten, ob jede Folie ihren Text hat.'); }
+    if (skript.trim()) { const r = g.verteile(skript, deck.folien); r.texte.forEach((t, i) => { if (t) { const f = deck.folien[i], q = trennen(t); f.teile = g.aufKlicks(q.rede, f); f.von = 'Skript'; if (q.hinweis.length) f.hinweis = q.hinweis; if (q.worte.length) f.worte = q.worte; } }); const st = r.texte.filter(t => t && g.istStich(t)).length; if (st > r.texte.filter(Boolean).length / 2) hin.push('Das sind Stichpunkte. Ich warte also nicht auf den Wortlaut, sondern erkenne am Inhalt, wo du bist.'); hin.push(r.art === 'folien' ? 'Das Skript ist nach deinen Folien-Überschriften verteilt.' : 'Dein Skript hat keine Überschriften wie „Folie 3:“. Ich habe es nach Inhalt verteilt. Prüfe unten, ob jede Folie ihren Text hat.'); }
     return { deck, hinweise: hin };
   }
   /* Notizen einer zweiten Fassung übernehmen: gleiche Anzahl nach Nummer, sonst nach ähnlichstem Text */
   function notizen(ziel, quelle, alles) {
     const W = f => new Set(g.motorWoerter(f.titel + ' ' + f.text).map(x => x.t)), q = quelle.map(W); let ab = 0;
     ziel.forEach((f, i) => { let j = i; if (ziel.length !== quelle.length) { const w = W(f); let best = 0; j = -1; for (let k = ab; k < q.length; k++) { let n = 0; for (const x of w) if (q[k].has(x)) n++; const s = n / Math.max(3, w.size, q[k].size); if (s > best + 0.05) { best = s; j = k; } } if (best < 0.4) j = -1; else ab = j + 1; }
-      const s = quelle[j]; if (!s) return; if (alles) { if (s.notiz.replace(/\[Klick\]/g, '').trim() && !f.teile.join('').trim()) { f.teile = g.aufKlicks(s.notiz, f); f.von = s.von; } if (s.probe) f.probe = s.probe; } else f.notiz = s.notiz; });
+      const s = quelle[j]; if (!s) return; if (alles) { if (s.notiz.replace(/\[Klick\]/g, '').trim() && !f.teile.join('').trim()) { f.teile = g.aufKlicks(s.notiz, f); f.von = s.von; } if (s.probe) f.probe = s.probe; if (s.worte?.length && !f.worte?.length) f.worte = s.worte; } else f.notiz = s.notiz; });
   }
   g.einlesen = einlesen;
 })(window);

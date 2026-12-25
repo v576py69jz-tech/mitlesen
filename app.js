@@ -95,10 +95,18 @@ addEventListener('drop', e => { e.preventDefault(); $('ablage').classList.remove
 $('fern').onclick = () => { V = null; motor = null; z = { d: fremd.d, i: fremd.i, v: fremd.v }; gehe('regie'); };
 
 /* ---- Vorbereitung ---- */
+/* Auslöser: die Wörter, an denen Folie n erkannt wird, so geschrieben wie auf der Folie */
+function ausloeser(n, wieviele) {
+  const f = V.folien[n], quelle = [(f.worte || []).join(' '), f.teile.join(' '), f.titel, f.text].join(' '), alle = motorWoerter(quelle), aus = [];
+  for (const t of motor.thema.ausloeser(n, 14)) { const x = alle.find(w => w.t === t); if (x) aus.push({ t, s: quelle.slice(x.a, x.b) }); }
+  const gut = aus.filter(x => /^[\p{Lu}\d]/u.test(x.s) || x.t.length > 9); return (gut.length > 2 ? gut : aus).slice(0, wieviele);   // Hauptwörter sagen dir mehr
+}
+const zeigeAusloeser = n => { const w = ausloeser(n, 7); return w.length ? 'Daran erkenne ich die Folie: ' + w.map(x => x.s).join(', ') : 'Diese Folie hat zu wenig Text. Trag unten Wörter ein, die du dort sicher sagst.'; };
 let loeschen = 0;
 function zeigeVorbereitung() {
   const d = V, q = zustand(d); $('vtitel').textContent = d.titel; if (!laedt) $('vormeldung').hidden = true;
-  $('vstand').textContent = q.bereit ? (q.p > q.s ? `Ich kenne deine Generalprobe und weiß, was du zu ${q.da} von ${q.n} Folien sagst. Sprich ruhig frei, es muss nicht wörtlich stimmen.` : `${q.da} von ${q.n} Folien haben Text. Ich folge deinem Skript und blättere am Ende jeder Folie.`)
+  const stich = d.folien.filter(f => f.teile.some(t => istStich(t))).length;
+  $('vstand').textContent = stich > q.n * 0.4 ? `${stich} von ${q.n} Folien haben Stichpunkte. Sprich frei: Ich hake ab, was du gesagt hast, und blättere, sobald du zum nächsten Thema kommst. Das geschieht einige Wörter nach dem Wechsel. Früher geht es mit „nächste Folie“ oder der Pfeiltaste.` : q.bereit ? (q.p > q.s ? `Ich kenne deine Generalprobe und weiß, was du zu ${q.da} von ${q.n} Folien sagst. Sprich ruhig frei, es muss nicht wörtlich stimmen.` : `${q.da} von ${q.n} Folien haben Text. Ich folge deinem Skript und blättere am Ende jeder Folie.`)
     : `${q.da ? `${q.n - q.da} Folien haben` : 'Diese Präsentation hat'} kein Skript. Ich höre dir zu und erkenne am Inhalt der Folien, wo du bist. Bei Folien mit wenig Text bin ich dabei unsicher, dann blätterst du nach. Mit Skript, Notizen oder einer Generalprobe wird es deutlich genauer.`;
   const t = $('tun'), k = (text, f, haupt) => t.append(neu('button', { textContent: text, onclick: f, className: haupt ? 'haupt' : '' })); t.replaceChildren();
   k('Vortragen', () => { setze(0); start0 = 0; gehe('regie'); }, true);
@@ -110,9 +118,14 @@ function zeigeVorbereitung() {
     const bild = neu('div', { className: 'folie' }), r = neu('div'); l.append(neu('div', { className: 'zeile' }, bild, r)); const id = 'text' + n, ausProbe = !f.teile.join('').trim() && f.probe;
     const sicht = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { sicht.disconnect(); new Buehne(bild, true).zeige(d, n, 9); } }, { root: $('vorbereiten'), rootMargin: '600px' }); sicht.observe(bild);
     if (d.fest) { r.append(neu('label', { textContent: `Folie ${n + 1}` + (f.auto === false ? ', blätterst du selbst' : '') }), neu('p', { textContent: f.teile.join('\n') })); return; }
-    const ta = neu('textarea', { id, value: ausProbe ? f.probe.text : f.teile.join('\n[Klick]\n').replace(/^(\s*\[Klick\]\s*)+$/, ''), placeholder: 'Was sagst du hier? Du kannst es eintippen oder bei der Generalprobe mitschreiben lassen.' });
+    const ta = neu('textarea', { id, value: ausProbe ? f.probe.text : f.teile.join('\n[Klick]\n').replace(/^(\s*\[Klick\]\s*)+$/, ''), placeholder: 'Was sagst du hier? Stichpunkte reichen, ein Punkt pro Zeile. Oder lass die Generalprobe mitschreiben.' });
     ta.onchange = async () => { const w = ta.value.trim(); if (ausProbe) f.probe = w ? { text: w, woerter: w.split(/\s+/).length } : null; else { f.teile = aufKlicks(w, f); f.von = w ? 'von dir' : ''; } await sichere(d); const i = z.i; nimmDeck(d, true); z.i = i; const o = $('vorbereiten').scrollTop; const aktiv = document.activeElement?.id; zeigeVorbereitung(); $('vorbereiten').scrollTop = o; if (aktiv) $(aktiv)?.focus(); };
-    r.append(neu('label', { htmlFor: id, textContent: `Folie ${n + 1}` + (f.bau?.length ? ` mit ${f.bau.length} ${f.bau.length > 1 ? 'Klicks' : 'Klick'}` : '') + (ausProbe ? ', aus der Generalprobe' : f.von ? ', ' + ({ Notizen: 'aus den Notizen', Skript: 'aus dem Skript' }[f.von] || f.von) : '') }), ta);
+    r.append(neu('label', { htmlFor: id, textContent: `Folie ${n + 1}` + (f.bau?.length ? ` mit ${f.bau.length} ${f.bau.length > 1 ? 'Klicks' : 'Klick'}` : '') + (ausProbe ? ', aus der Generalprobe' : f.von ? ', ' + ({ Notizen: 'aus den Notizen', Skript: 'aus dem Skript' }[f.von] || f.von) : '') + (f.teile.some(t => istStich(t)) ? ', Stichpunkte' : '') }), ta);
+    if (n && f.auto !== false && !ausProbe && (!f.teile.join('').trim() || f.teile.some(t => istStich(t)))) {
+      const e = neu('input', { id: 'worte' + n, value: (f.worte || []).join(', '), placeholder: 'Eigene Wörter dazu, mit Komma getrennt' });
+      e.onchange = async () => { f.worte = e.value.split(/[,;]/).map(s => s.trim()).filter(Boolean); await sichere(d); nimmDeck(d, true); p.textContent = zeigeAusloeser(n); };
+      const p = neu('p', { className: 'erkannt', textContent: zeigeAusloeser(n) }); r.append(p, neu('label', { htmlFor: e.id, className: 'unsichtbar', textContent: `Eigene Auslöser für Folie ${n + 1}` }), e);
+    }
   });
 }
 
@@ -131,7 +144,8 @@ function baueSkript() {
   const box = $('skript'); box.textContent = ''; W.length = abs.length = 0; wortStand = 0;
   TEILE.forEach((t, i) => {
     const p = neu('p'), s = neu('section', { onclick: () => setze(i) }, neu('b', { textContent: t.klick ? 'Klick' : `Folie ${t.folie + 1}` + (t.probe ? ', so hast du es geprobt' : '') }), p); let a = 0; const von = W.length;
-    if (t.auto) for (const w of motorWoerter(t.text)) { p.append(t.text.slice(a, w.a)); const e = neu('i', { textContent: t.text.slice(w.a, w.b) }); p.append(e); W.push(e); a = w.b; }
+    if (t.auto && !t.stich) for (const w of motorWoerter(t.text)) { p.append(t.text.slice(a, w.a)); const e = neu('i', { textContent: t.text.slice(w.a, w.b) }); p.append(e); W.push(e); a = w.b; }
+    if (t.stich) { p.append(...motor.punkte[i].map(x => neu('span', { className: 'punkt', textContent: x.text }))); abs.push({ s, von }); box.append(s); return; }
     p.append(t.text.slice(a)); if (!t.text.trim()) p.append(t.klick ? V.folien[t.folie].bau[t.klick - 1]?.text.trim() || 'Animation' : V.folien[t.folie].titel || 'Ohne Text'); abs.push({ s, von }); box.append(s);
   });
 }
@@ -141,18 +155,24 @@ function stelle(n, roll) {
   const ziel = n > abs[z.i].von && e ? e : abs[z.i].s, box = $('skript'); if ($('regie').hidden) return; const ab = ziel.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight * .32;
   if (roll || Math.abs(ab) > box.clientHeight * .12) box.scrollTo({ top: box.scrollTop + ab, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 }
+/* Was schon gesagt ist: Stichpunkte abhaken, gehörte Auslöser aufleuchten lassen */
+function zeigeGehoertes() {
+  if (!V || wo() !== 'regie') return; motor.punkte.forEach((p, i) => { if (p) [...abs[i].s.querySelectorAll('.punkt')].forEach((e, k) => e.classList.toggle('weg', p[k].da)); });
+  const h = motorWoerter(zuletzt.join(' ')).map(x => x.t); for (const e of $('stichwort').querySelectorAll('[data-t]')) e.classList.toggle('da', h.some(w => themaPasst(e.dataset.t, w)));
+}
+let zuletzt = [], vorher = [];
 function zeichne(roll) {
   if (fremd && !V) { $('skript').replaceChildren(neu('section', { className: 'da' }, neu('p', { textContent: `„${fremd.titel}“ liegt auf deinem anderen Gerät. Hier blätterst du nur.` }))); $('nr').textContent = `Folie ${fremd.f} von ${fremd.fn}`; $('danach').hidden = $('jetzt').hidden = true; $('uhr').textContent = ''; return; }
   if (!V) { B.gross?.leer(); return; } const t = TEILE[z.i], n = TEILE[z.i + 1]; $('danach').hidden = $('jetzt').hidden = false;
   if (leinwand()) { buehne('gross').zeige(V, t.folie, t.klick); return; } if (wo() !== 'regie') return;
   buehne('jetzt').zeige(V, t.folie, t.klick); buehne('gleich', true).zeige(V, n ? n.folie : -1, n ? n.klick : 0); $('gleich').hidden = !n; abs.forEach((a, i) => a.s.classList.toggle('da', i === z.i));
-  $('nr').textContent = `Folie ${t.folie + 1} von ${V.folien.length}`; const wo2 = weiterBei(t, n); $('danachart').textContent = wo2[0]; $('stichwort').textContent = wo2[1]; $('hinweis').textContent = (V.folien[t.folie].hinweis || []).join('\n');
+  $('nr').textContent = `Folie ${t.folie + 1} von ${V.folien.length}`; const wo2 = weiterBei(t, n); $('danachart').textContent = wo2[0]; $('stichwort').replaceChildren(...(Array.isArray(wo2[1]) ? wo2[1].flatMap((x, k) => [k ? ', ' : '', neu('span', { textContent: x.s })]) : [wo2[1]])); if (Array.isArray(wo2[1])) [...$('stichwort').children].forEach((e, k) => { e.dataset.t = wo2[1][k].t; }); zeigeGehoertes(); $('hinweis').textContent = (V.folien[t.folie].hinweis || []).join('\n');
   stelle(Math.max(motor.stand, abs[z.i].von), roll); zeit();
 }
 function weiterBei(t, n) {
   if (!n) return ['Letzte Folie', '']; if (!t.auto || !n.auto) return ['Hier blätterst du selbst', '']; if (lern) return ['Als Nächstes', '']; const kurz = (s, ende) => { const w = s.trim().split(/\s+/); return ende ? (w.length > 6 ? '… ' : '') + w.slice(-6).join(' ') : w.slice(0, 7).join(' ') + (w.length > 7 ? ' …' : ''); };
-  if (t.text.trim() && !t.probe && motor.art === 'ende') return ['Weiter nach den Worten', `„${kurz(t.text, true)}“`]; if (n.text.trim()) return [n.probe ? 'Weiter, sobald du etwa so anfängst' : 'Weiter bei den Worten', `„${kurz(n.text)}“`];
-  if (n.klick) return ['Weiter, sobald du davon sprichst', (V.folien[n.folie].bau[n.klick - 1]?.text || '').trim().split('\n').slice(0, 2).join(', ')]; const b = [...motor.thema.b[n.folie]].sort((a, b) => b.g - a.g).slice(0, 4).map(x => x.t); return b.length ? ['Weiter, sobald es darum geht', motorWoerter(V.folien[n.folie].text + ' ' + V.folien[n.folie].titel).filter(x => b.includes(x.t)).map(x => (V.folien[n.folie].text + ' ' + V.folien[n.folie].titel).slice(x.a, x.b)).filter((x, i, a) => a.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i).slice(0, 4).join(', ')] : ['Diese Folie hat keinen Text', 'Sag „nächste Folie“ oder blättere selbst'];
+  if (t.text.trim() && !t.probe && !t.stich && motor.art === 'ende') return ['Weiter nach den Worten', `„${kurz(t.text, true)}“`]; if (n.text.trim() && !n.stich) return [n.probe ? 'Weiter, sobald du etwa so anfängst' : 'Weiter bei den Worten', `„${kurz(n.text)}“`];
+  if (n.klick && V.folien[n.folie].bau[n.klick - 1]?.text.trim()) return ['Weiter, sobald du davon sprichst', (V.folien[n.folie].bau[n.klick - 1]?.text || '').trim().split('\n').slice(0, 2).join(', ')]; const b = ausloeser(n.folie, 4); return b.length ? ['Weiter, sobald du davon sprichst', b] : ['Diese Folie hat keinen Text', 'Sag „nächste Folie“ oder blättere selbst'];
 }
 
 /* ---- Stand teilen: Regie, Leinwand und Handy zeigen immer dasselbe ---- */
@@ -206,7 +226,7 @@ function hoeren(text, fest) {
   if (text) { const still = Date.now() - wortZeit > 12000; wortZeit = Date.now(); if (still) meldung(); }
   if (!V || (!text && !fest)) return; $('gehoert').textContent = 'Gehört: … ' + text.trim().split(/\s+/).slice(-7).join(' ');
   if (lern) { lern.satz = text.trim().split(/\s+/).filter(Boolean); if (fest) { lern.m[TEILE[z.i].folie].push(...lern.satz.slice(lern.weg)); lern.satz = []; lern.weg = 0; } return; }
-  const vor = motor.stand; fest ? motor.fertig(text, performance.now()) : motor.hoere(text, performance.now()); if (motor.stand !== vor) { if (wo() === 'regie') stelle(Math.max(motor.stand, abs[z.i].von)); sendeWort(); }
+  const vor = motor.stand; fest ? motor.fertig(text, performance.now()) : motor.hoere(text, performance.now()); { const w = text.trim().split(/\s+/); zuletzt = vorher.concat(w).slice(-14); if (fest) vorher = w.slice(-14); } zeigeGehoertes(); if (motor.stand !== vor) { if (wo() === 'regie') stelle(Math.max(motor.stand, abs[z.i].von)); sendeWort(); }
 }
 function mikAn() {
   if (!dikt || dStand !== 'idle' || !V) return; will = true; fehler = ''; if (!start0) start0 = Date.now();
@@ -230,10 +250,10 @@ function meldung() {
   else if (an) m = motor.halten ? 'Ich höre zu, halte aber die Folie.' : 'Ich höre zu und blättere mit.'; else if (will) m = 'Mikrofon ist ausgefallen. Drück irgendeine Taste, dann geht es weiter.'; else if (fern) m = 'Das andere Fenster hört zu.';
   else if (!dGeprueft) m = 'Mikrofon wird geprüft …'; else m = dikt ? 'Bereit.' : window.claude ? 'Fernbedienung. Mithören geht nur am Laptop in Chrome oder Edge.' : 'Dieser Browser kann nicht mithören. Nimm Chrome, Edge oder Safari.';
   $('meldung').textContent = $('lmeldung').textContent = m; $('leiste').classList.toggle('an', an); for (const b of [$('mik'), $('lmik')]) { b.hidden = (dGeprueft && !dikt) || !V; b.disabled = !dikt; b.textContent = dStand === 'idle' ? 'Mikrofon an' : 'Mikrofon aus'; } if (!an) $('gehoert').textContent = '';
-  $('probe').textContent = probe ? 'Probelauf beenden' : 'Probelauf'; $('probe').classList.toggle('ist', !!probe); $('probe').hidden = !!lern || !V || !W.length; $('lernen').hidden = !V || V.fest; $('lernen').textContent = lern ? 'Probe fertig' : 'Generalprobe'; $('lernen').classList.toggle('ist', !!lern);
+  $('probe').textContent = probe ? 'Probelauf beenden' : 'Probelauf'; $('probe').classList.toggle('ist', !!probe); $('probe').hidden = !!lern || !V || !W.length || TEILE.some(t => t.stich); $('lernen').hidden = !V || V.fest; $('lernen').textContent = lern ? 'Probe fertig' : 'Generalprobe'; $('lernen').classList.toggle('ist', !!lern);
   for (const n of ['halt', 'anfang']) $(n).hidden = !V || !!lern; $('art').parentElement.hidden = !V || !!lern; $('zurleinwand').hidden = !V; $('halt').classList.toggle('ist', !!motor?.halten && !lern); $('halt').setAttribute('aria-pressed', !!motor?.halten);
 }
-function zeit() { const s = start0 ? Math.floor((Date.now() - start0) / 1000) : 0, rest = Math.ceil((W.length - wortStand) / 130); $('uhr').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` + (TEILE[z.i]?.auto && W.length && !lern ? `, noch etwa ${rest} Min.` : ''); }
+function zeit() { const s = start0 ? Math.floor((Date.now() - start0) / 1000) : 0, rest = Math.ceil((W.length - wortStand) / 130); $('uhr').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` + (TEILE[z.i]?.auto && W.length && !lern && !TEILE.some(t => t.stich) ? `, noch etwa ${rest} Min.` : ''); }
 
 /* ---- Probelauf: spielt den Text als schlecht verstandene Sprache ein ---- */
 let pStrom = [], pSatz = [], pNr = 0;

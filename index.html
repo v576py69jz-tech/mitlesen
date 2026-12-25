@@ -35,6 +35,8 @@ button:disabled{opacity:.45;cursor:default}
 #skript i{font-style:normal}
 #skript i.weg{color:#8E6A68}
 #skript i.hier{color:var(--akzent)}
+#skript .punkt{display:block;margin-bottom:.35em;line-height:1.25}#skript .punkt.weg{color:#8E6A68}
+#stichwort .da{color:var(--akzent)}
 #blick{min-height:0;background:#0B0406;overflow-y:auto;scrollbar-width:none}
 #danach{padding:24px 32px 8px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:start}
 #danach p{margin:0}
@@ -110,6 +112,7 @@ button:disabled{opacity:.45;cursor:default}
 .zeile label{display:block;color:var(--hell2);margin-bottom:6px}
 .zeile textarea{width:100%;min-height:130px;font:inherit;font-size:20px;line-height:1.4;color:var(--hell);background:#33131B;border:0;padding:14px 16px;resize:vertical;field-sizing:content;max-height:420px}
 .zeile textarea::placeholder{color:#B2958F}
+.zeile .erkannt{font-size:17px;margin:10px 0 8px;color:var(--hell2)}.zeile input{width:100%;min-height:48px;font:inherit;color:var(--hell);background:#33131B;border:0;padding:0 16px}.zeile input::placeholder{color:#B2958F}.unsichtbar{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .zeile p{margin:0;font-size:20px;white-space:pre-line}
 @media(max-width:700px){#ablage,#kopf{padding:28px 20px}#wege{padding:14px 20px 0}#liste,#folienliste{padding:24px 20px 60px}#auswahlmeldung,#vormeldung,#fern{padding-inline:20px}#tun{padding:0 6px}
  #liste button{grid-template-columns:120px minmax(0,1fr);gap:16px}#liste b{font-size:22px}.zeile{grid-template-columns:minmax(0,1fr);gap:10px}}
@@ -117,17 +120,17 @@ button:disabled{opacity:.45;cursor:default}
 </style>
 <main id="auswahl" class="seite">
  <button id="fern" hidden></button>
- <button id="ablage"><strong>Präsentation<br>hier reinlegen</strong><span>Claude Slides, PowerPoint, Keynote oder PDF. Hast du ein Skript, leg es gleich dazu. Die Dateien bleiben in diesem Browser.</span></button>
+ <button id="ablage"><strong>Präsentation<br>hier reinlegen</strong><span>Claude Slides, PowerPoint, Keynote oder PDF. Hast du ein Skript oder Stichpunkte, leg sie gleich dazu. Die Dateien bleiben in diesem Browser.</span></button>
  <div id="wege"><details><summary>Aus Claude Slides, mit allen Animationen</summary><p>Präsentation öffnen, auf Export tippen, „Web page (.html)“ wählen und „Include speaker notes“ anlassen. Die Datei hier reinlegen.</p></details>
  <details><summary>Aus PowerPoint</summary><p>Die .pptx-Datei direkt oben reinlegen. Notizen und Klick-Animationen kommen mit. Hast du Diagramme oder SmartArt drin, speichere die Präsentation zusätzlich als PDF und leg beide Dateien zusammen rein.</p></details>
  <details><summary>Aus Google Slides</summary><p><label for="glink">Link zur Präsentation einfügen</label><input id="glink" type="url" placeholder="https://docs.google.com/presentation/d/…"> <a class="knopf" id="gladen" target="_blank" rel="noopener" hidden>Als PowerPoint laden</a> <span id="ghinweis"></span></p></details>
  <details><summary>Aus Keynote</summary><p>In Keynote „Exportieren“, dann „PowerPoint“ wählen. So kommen auch Notizen und einfache Klick-Animationen mit.</p></details></div>
  <p id="auswahlmeldung" role="status" hidden></p>
  <div id="liste"></div>
- <p id="stand" data-stand="20261225-1522">Stand 25.12., 15:22 Uhr</p>
+ <p id="stand" data-stand="20261225-1621">Stand 25.12., 16:21 Uhr</p>
 </main>
 <main id="vorbereiten" class="seite" hidden>
- <div id="kopf"><h1 id="vtitel"></h1><p id="vstand"></p></div>
+ <div id="kopf"><h1 id="vtitel"></h1><p id="vstand"></p><p>Text und Auslöser siehst nur du in der Regie. Das Publikum sieht die Leinwand, dort steht nur die Folie.</p></div>
  <div id="tun"></div>
  <p id="vormeldung" role="status" hidden></p>
  <div id="folienliste"></div>
@@ -144,14 +147,14 @@ button:disabled{opacity:.45;cursor:default}
 <div id="leinwand" hidden><div class="folie" id="gross"></div>
  <div id="lbar"><button id="voll">Vollbild</button><button id="lmik" disabled>Mikrofon an</button><button id="zurregie">Zur Regie</button><span id="lmeldung"></span></div></div>
 
-<script src="motor.js?v=20261225-1522"></script>
-<script src="thema.js?v=20261225-1522"></script>
-<script src="mitleser.js?v=20261225-1522"></script>
-<script src="skript.js?v=20261225-1522"></script>
-<script src="claude-slides.js?v=20261225-1522"></script>
-<script src="pptx.js?v=20261225-1522"></script>
-<script src="einlesen.js?v=20261225-1522"></script>
-<script src="hoerer.js?v=20261225-1522"></script>
-<script src="app.js?v=20261225-1522"></script>
-<script src="neu.js?v=20261225-1522"></script>
+<script src="motor.js?v=20261225-1621"></script>
+<script src="thema.js?v=20261225-1621"></script>
+<script src="mitleser.js?v=20261225-1621"></script>
+<script src="skript.js?v=20261225-1621"></script>
+<script src="claude-slides.js?v=20261225-1621"></script>
+<script src="pptx.js?v=20261225-1621"></script>
+<script src="einlesen.js?v=20261225-1621"></script>
+<script src="hoerer.js?v=20261225-1621"></script>
+<script src="app.js?v=20261225-1621"></script>
+<script src="neu.js?v=20261225-1621"></script>
 </body></html>

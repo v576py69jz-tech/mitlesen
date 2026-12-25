@@ -45,3 +45,11 @@ Präsentationen, Skripte und Mitschriften bleiben im Browser. Die Spracherkennun
 `motor.js` folgt dem Wortlaut, `thema.js` erkennt Themen, `mitleser.js` verbindet beides. `einlesen.js`, `claude-slides.js`, `pptx.js` und `skript.js` lesen Dateien. `hoerer.js` ist die Spracherkennung, `app.js` die Oberfläche. Test: `node tests/test.js`
 
 In `fremd/` liegen [PDF.js](https://github.com/mozilla/pdf.js) (Apache 2.0) und [JSZip](https://github.com/Stuk/jszip) (MIT).
+
+## Stichpunkte und Auslöser
+
+Statt eines Skripts gehen auch Stichpunkte: ein Punkt pro Zeile, dazwischen je Folie eine Leerzeile oder eine Überschrift wie „Folie 3:“. Die Seite erkennt Stichpunkte selbst, hakt Gesagtes ab und blättert, sobald das nächste Thema beginnt.
+
+Die Auslöser sucht sie selbst aus Folie, Notizen und Stichpunkten. In der Vorbereitung lassen sich eigene ergänzen. In den Notizen einer Präsentation geht das auch mit `[Stichworte: Wort, anderes Wort]`.
+
+Text und Auslöser stehen nur in der Regie. Die Leinwand zeigt nur die Folie.
