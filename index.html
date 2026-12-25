@@ -113,6 +113,7 @@ button:disabled{opacity:.45;cursor:default}
 .zeile p{margin:0;font-size:20px;white-space:pre-line}
 @media(max-width:700px){#ablage,#kopf{padding:28px 20px}#wege{padding:14px 20px 0}#liste,#folienliste{padding:24px 20px 60px}#auswahlmeldung,#vormeldung,#fern{padding-inline:20px}#tun{padding:0 6px}
  #liste button{grid-template-columns:120px minmax(0,1fr);gap:16px}#liste b{font-size:22px}.zeile{grid-template-columns:minmax(0,1fr);gap:10px}}
+#stand{margin:0;padding:8px 48px 32px;color:#B2958F;font-size:16px}@media(max-width:700px){#stand{padding-inline:20px}}
 </style>
 <main id="auswahl" class="seite">
  <button id="fern" hidden></button>
@@ -123,6 +124,7 @@ button:disabled{opacity:.45;cursor:default}
  <details><summary>Aus Keynote</summary><p>In Keynote „Exportieren“, dann „PowerPoint“ wählen. So kommen auch Notizen und einfache Klick-Animationen mit.</p></details></div>
  <p id="auswahlmeldung" role="status" hidden></p>
  <div id="liste"></div>
+ <p id="stand" data-stand="20261225-1522">Stand 25.12., 15:22 Uhr</p>
 </main>
 <main id="vorbereiten" class="seite" hidden>
  <div id="kopf"><h1 id="vtitel"></h1><p id="vstand"></p></div>
@@ -142,13 +144,14 @@ button:disabled{opacity:.45;cursor:default}
 <div id="leinwand" hidden><div class="folie" id="gross"></div>
  <div id="lbar"><button id="voll">Vollbild</button><button id="lmik" disabled>Mikrofon an</button><button id="zurregie">Zur Regie</button><span id="lmeldung"></span></div></div>
 
-<script src="motor.js"></script>
-<script src="thema.js"></script>
-<script src="mitleser.js"></script>
-<script src="skript.js"></script>
-<script src="claude-slides.js"></script>
-<script src="pptx.js"></script>
-<script src="einlesen.js"></script>
-<script src="hoerer.js"></script>
-<script src="app.js"></script>
+<script src="motor.js?v=20261225-1522"></script>
+<script src="thema.js?v=20261225-1522"></script>
+<script src="mitleser.js?v=20261225-1522"></script>
+<script src="skript.js?v=20261225-1522"></script>
+<script src="claude-slides.js?v=20261225-1522"></script>
+<script src="pptx.js?v=20261225-1522"></script>
+<script src="einlesen.js?v=20261225-1522"></script>
+<script src="hoerer.js?v=20261225-1522"></script>
+<script src="app.js?v=20261225-1522"></script>
+<script src="neu.js?v=20261225-1522"></script>
 </body></html>
