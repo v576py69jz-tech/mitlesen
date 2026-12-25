@@ -1,6 +1,12 @@
 {
 const SEITE = '';
 const alsApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const iOS = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), fremdIOS = iOS && /CriOS|FxiOS|EdgiOS|OPT\//.test(navigator.userAgent), geraet = navigator.maxTouchPoints > 1 && !/iPhone/.test(navigator.userAgent) ? 'iPad' : 'iPhone';
+const IN_SAFARI = `Öffne die Seite in Safari. Andere Browser dürfen auf dem ${geraet} oft nicht mithören. Die Präsentation musst du dort einmal neu reinlegen.`;
+const MIKRO = {
+  not_granted: alsApp ? 'Vom Home-Bildschirm aus gibt es hier kein Mikrofon. Öffne die Seite in Safari.' : fremdIOS ? IN_SAFARI : iOS ? 'Safari darf das Mikrofon nicht nutzen. Tippe links in der Adresszeile auf das Seitenmenü, dann „Website-Einstellungen“ und erlaube das Mikrofon.' : 'Das Mikrofon ist für diese Seite gesperrt. Erlaube es über das Symbol links in der Adresszeile.',
+  dienst_aus: fremdIOS ? IN_SAFARI : iOS ? 'Die Spracherkennung ist ausgeschaltet. Geh in Einstellungen, Allgemein, Tastatur und schalte „Diktierfunktion aktivieren“ ein.' : 'Dieser Browser lässt keine Spracherkennung zu. Nimm Chrome oder Edge.',
+  kein_mikro: 'Ich finde kein Mikrofon. Trenne Kopfhörer oder schließ andere Apps, die es gerade nutzen.', netz: 'Die Spracherkennung erreicht das Internet nicht. Prüfe die Verbindung und tippe noch einmal.', sprache: 'Dieser Browser erkennt hier kein Deutsch.' };
 const $ = id => document.getElementById(id), sicher = (f, x) => { try { return f(); } catch { return x; } };
 const neu = (n, o = {}, ...k) => { const e = Object.assign(document.createElement(n), o); e.append(...k); return e; };
 const GRUND = `*{margin:0}section{width:1920px;height:1080px;position:absolute;left:0;top:0;overflow:hidden;box-sizing:border-box;isolation:isolate}
@@ -194,9 +200,10 @@ async function probeEnde() {
 }
 
 /* ---- Mikrofon: Die Plattform wandelt Sprache in Text, die Seite bekommt nur die Wörter ---- */
-let dikt = null, dStand = 'idle', will = false, sprache = { language: 'de' }, fehler = '', probe = null, dGeprueft = false;
+let startZeit = 0, wortZeit = 0, dikt = null, dStand = 'idle', will = false, sprache = { language: 'de' }, fehler = '', probe = null, dGeprueft = false;
 const hoert = () => dStand === 'listening' || !!probe;
 function hoeren(text, fest) {
+  if (text) { const still = Date.now() - wortZeit > 12000; wortZeit = Date.now(); if (still) meldung(); }
   if (!V || (!text && !fest)) return; $('gehoert').textContent = 'Gehört: … ' + text.trim().split(/\s+/).slice(-7).join(' ');
   if (lern) { lern.satz = text.trim().split(/\s+/).filter(Boolean); if (fest) { lern.m[TEILE[z.i].folie].push(...lern.satz.slice(lern.weg)); lern.satz = []; lern.weg = 0; } return; }
   const vor = motor.stand; fest ? motor.fertig(text, performance.now()) : motor.hoere(text, performance.now()); if (motor.stand !== vor) { if (wo() === 'regie') stelle(Math.max(motor.stand, abs[z.i].von)); sendeWort(); }
@@ -205,7 +212,7 @@ function mikAn() {
   if (!dikt || dStand !== 'idle' || !V) return; will = true; fehler = ''; if (!start0) start0 = Date.now();
   dikt.start(sprache).catch(e => {
     if (e.code === 'unavailable' && sprache) { sprache = undefined; fehler = 'Noch einmal auf „Mikrofon an“ tippen.'; }
-    else fehler = { no_gesture: 'Tippe auf „Mikrofon an“.', not_granted: alsApp ? 'Vom Home-Bildschirm aus gibt es hier kein Mikrofon. Öffne die Seite in Safari oder Chrome.' : 'Das Mikrofon ist für diese Seite gesperrt. Erlaube es über das Schloss in der Adresszeile oder im Menü „Permissions“.', dismissed: 'Die Mikrofon-Frage wurde geschlossen. Tippe noch einmal.', unavailable: 'Die Spracherkennung ist für dein Konto nicht verfügbar.', rate_limited: 'Gerade nutzt etwas anderes die Spracherkennung. Kurz warten, dann noch einmal.' }[e.code] || (e.code === 'stopped' ? '' : 'Das Mikrofon ist ausgefallen. Tippe noch einmal.');
+    else fehler = (dikt.browser && MIKRO[e.code]) || { no_gesture: 'Tippe auf „Mikrofon an“.', not_granted: alsApp ? 'Vom Home-Bildschirm aus gibt es hier kein Mikrofon. Öffne die Seite in Safari oder Chrome.' : 'Das Mikrofon ist für diese Seite gesperrt. Erlaube es über das Schloss in der Adresszeile oder im Menü „Permissions“.', dismissed: 'Die Mikrofon-Frage wurde geschlossen. Tippe noch einmal.', unavailable: 'Die Spracherkennung ist für dein Konto nicht verfügbar.', rate_limited: 'Gerade nutzt etwas anderes die Spracherkennung. Kurz warten, dann noch einmal.' }[e.code] || (e.code === 'stopped' ? '' : 'Das Mikrofon ist ausgefallen. Tippe noch einmal.');
     will = false; meldung();
   });
 }
@@ -218,7 +225,8 @@ function meldung() {
   const an = hoert(), fern = !an && Date.now() - fernHoert < 4000, t = V && TEILE[z.i]; let m;
   if (!V) m = fremd ? 'Fernbedienung' : leinwand() ? 'Öffne in der Regie eine Präsentation, dann erscheint sie hier.' : ''; else if (fehler) m = fehler;
   else if (lern) m = dStand === 'listening' ? 'Generalprobe: Sprich und blättere selbst, ich schreibe mit.' : dikt ? 'Generalprobe: Schalte das Mikrofon an und fang an.' : 'Für die Generalprobe brauchst du ein Mikrofon. Öffne die Seite am Laptop in Chrome oder Edge.';
-  else if (t && !t.auto) m = 'Dein Skript ist zu Ende. Ab hier blätterst du selbst.'; else if (probe) m = 'Probelauf: Dein Text läuft schneller durch, mit eingebauten Hörfehlern.'; else if (dStand === 'starting') m = alsApp ? 'Mikrofon startet … Passiert nichts, öffne die Seite in Safari oder Chrome.' : 'Mikrofon startet …';
+  else if (t && !t.auto) m = 'Dein Skript ist zu Ende. Ab hier blätterst du selbst.'; else if (probe) m = 'Probelauf: Dein Text läuft schneller durch, mit eingebauten Hörfehlern.'; else if (dStand === 'starting') m = Date.now() - startZeit < 5000 ? 'Mikrofon startet …' : fremdIOS || alsApp ? IN_SAFARI : 'Das Mikrofon startet nicht. Erlaube es, falls der Browser fragt, oder lade die Seite neu.';
+  else if (an && dikt?.browser && !probe && Date.now() - wortZeit > 12000) m = fremdIOS ? 'Hier kommt nichts an. ' + IN_SAFARI : 'Hier kommt nichts an. Sprich lauter, oder trenne Kopfhörer, falls das Mikrofon dort hängt.';
   else if (an) m = motor.halten ? 'Ich höre zu, halte aber die Folie.' : 'Ich höre zu und blättere mit.'; else if (will) m = 'Mikrofon ist ausgefallen. Drück irgendeine Taste, dann geht es weiter.'; else if (fern) m = 'Das andere Fenster hört zu.';
   else if (!dGeprueft) m = 'Mikrofon wird geprüft …'; else m = dikt ? 'Bereit.' : window.claude ? 'Fernbedienung. Mithören geht nur am Laptop in Chrome oder Edge.' : 'Dieser Browser kann nicht mithören. Nimm Chrome, Edge oder Safari.';
   $('meldung').textContent = $('lmeldung').textContent = m; $('leiste').classList.toggle('an', an); for (const b of [$('mik'), $('lmik')]) { b.hidden = (dGeprueft && !dikt) || !V; b.disabled = !dikt; b.textContent = dStand === 'idle' ? 'Mikrofon an' : 'Mikrofon aus'; } if (!an) $('gehoert').textContent = '';
@@ -256,7 +264,7 @@ let ruhe; const wach = () => { $('leinwand').classList.remove('still'); clearTim
   await dbAuf; for (const d of await dbTu('readonly', s => s.getAll()) || []) DECKS.set(d.id, d);
   const alt = sicher(() => JSON.parse(sessionStorage.getItem('mitlesen')), null); if (alt && Date.now() - alt.t < 3 * 36e5 && DECKS.has(alt.d) && wo() !== 'auswahl') { nimmDeck(DECKS.get(alt.d)); if (TEILE[alt.i]) { z = { d: alt.d, i: alt.i, v: alt.v | 0 }; motor.geheZu(z.i); } }
   if (V) $('art').value = motor.art; else $('art').value = sicher(() => localStorage.getItem('mitlesen-art'), '') === 'beginn' ? 'beginn' : 'ende'; ansicht(); sicher(() => kanal?.postMessage({ frage: 1 })); document.fonts?.ready.then(() => V && zeichne(true));
-  setInterval(() => { if (V && !lern) motor.takt(performance.now()); if (V) zeit(); if (!hoert() && fernHoert && Date.now() - fernHoert > 4000) { fernHoert = 0; meldung(); } }, 250); setInterval(() => { if (hoert()) sende(); }, 2000);
+  setInterval(() => { if (V && !lern) motor.takt(performance.now()); if (V) zeit(); if (!hoert() && fernHoert && Date.now() - fernHoert > 4000) { fernHoert = 0; meldung(); } }, 250); setInterval(() => { if (hoert()) sende(); if (dStand !== 'idle') meldung(); }, 2000);
 })();
 (async () => {
   const c = window.claude; if (!c?.use) { dikt = browserDiktat(); dGeprueft = true; diktatAn(); return; }
@@ -264,7 +272,7 @@ let ruhe; const wach = () => { $('leinwand').classList.remove('still'); clearTim
   dikt = await c.use('dictation').catch(() => null); dGeprueft = true; diktatAn();
 })();
 function diktatAn() {
-  if (dikt) { dikt.onPartial(e => hoeren(e.text, false)); dikt.onFinal(e => hoeren(e.text, true)); dikt.onState(({ state, reason }) => { dStand = state; if (state === 'idle') { if (['stopped', 'viewer_stopped', 'not_granted', 'unavailable'].includes(reason)) will = false; sende(); } if (state === 'listening') sicher(() => navigator.wakeLock?.request('screen').catch(() => {})); meldung(); }); }
+  if (dikt) { dikt.onPartial(e => hoeren(e.text, false)); dikt.onFinal(e => hoeren(e.text, true)); dikt.onState(({ state, reason }) => { dStand = state; if (state === 'starting') { startZeit = Date.now(); wortZeit = 0; } if (state === 'listening') wortZeit = Date.now(); if (state === 'idle' && MIKRO[reason] && dikt.browser) { fehler = MIKRO[reason]; will = false; } if (state === 'idle') { if (['stopped', 'viewer_stopped', 'not_granted', 'unavailable'].includes(reason)) will = false; sende(); } if (state === 'listening') sicher(() => navigator.wakeLock?.request('screen').catch(() => {})); meldung(); }); }
   meldung();
 }
 }

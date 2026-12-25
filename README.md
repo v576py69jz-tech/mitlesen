@@ -10,7 +10,7 @@ Einschalten: Settings → Pages → Source „Deploy from a branch“ → Branch
 
 ## So geht es
 
-1. Seite am Laptop in Chrome oder Edge öffnen.
+1. Seite am Laptop in Chrome oder Edge öffnen. Auf iPad und iPhone in Safari, dort hören andere Browser oft nicht mit. Dafür muss die Diktierfunktion an sein (Einstellungen, Allgemein, Tastatur).
 2. Präsentation reinlegen. Wer ein Skript hat, legt es gleich dazu (Word, PDF oder Text).
 3. „Vortragen“, dann „Mikrofon an“. „Leinwand öffnen“ zeigt nur die Folie für den Beamer.
 
