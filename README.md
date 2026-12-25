@@ -1,4 +1,4 @@
-# Mitlesen
+# Freihand
 
 Hört beim Vortragen zu und blättert die Folien von selbst weiter. Läuft im Browser, ohne Installation und ohne Server.
 
@@ -60,6 +60,6 @@ In Safari öffnen und die Diktierfunktion einschalten (Einstellungen, Allgemein,
 
 ## Farbe, Einführung, Sichern
 
-Unter „Farbe“ gibt es sechs Farbwelten, Standard ist Anthrazit & Kupfer. Die Akzentfarbe zeigt immer das Mikrofon. Die Einführung erscheint beim ersten Öffnen und liegt danach unter „Hilfe“. Die Handschrift darin ist fest gezeichnet, eine Schriftdatei liegt hier nicht.
+Unter „Farbe“ gibt es sechs Farbwelten, Standard ist Anthrazit & Kupfer. Dort stellst du auch Hell, Dunkel oder Automatisch ein; beim Vortragen ist es immer dunkel. Die Akzentfarbe zeigt immer das Mikrofon. Die Einführung erscheint beim ersten Öffnen und liegt danach unter „Hilfe“. Die Handschrift darin ist fest gezeichnet, eine Schriftdatei liegt hier nicht.
 
 „Als Datei sichern“ legt eine Präsentation mit Text und Stichworten in eine Datei. Auf einem anderen Gerät legt man sie einfach auf der Startseite rein.

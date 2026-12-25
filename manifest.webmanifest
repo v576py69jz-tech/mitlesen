@@ -1,6 +1,6 @@
 {
-  "name": "Mitlesen",
-  "short_name": "Mitlesen",
+  "name": "Freihand",
+  "short_name": "Freihand",
   "description": "Hört beim Vortragen zu und blättert die Folien selbst",
   "lang": "de",
   "start_url": "./",

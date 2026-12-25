@@ -58,8 +58,8 @@ const ANSICHTEN = ['auswahl', 'einstieg', 'vorbereiten', 'regie', 'leinwand'];
 const wo = () => { const h = location.hash.slice(1); return ANSICHTEN.includes(h) ? h : 'auswahl'; }, leinwand = () => wo() === 'leinwand';
 function ansicht() {
   let a = wo(); if (a === 'vorbereiten' && !V) a = 'auswahl'; if (a === 'regie' && !V && !fremd) a = 'auswahl';
-  for (const n of ANSICHTEN) $(n).hidden = n !== a; setzeLicht(!['regie', 'leinwand'].includes(a));
-  if (a !== 'einstieg') uebungAus(); if (a === 'einstieg') zeigeSchritt(); zu(); if (a === 'auswahl') { zeigeFarben('farbwahl'); zeigeListe(); } if (a === 'vorbereiten') zeigeVorbereitung(); if (a === 'regie' || a === 'leinwand') zeichne(true); meldung();
+  for (const n of ANSICHTEN) $(n).hidden = n !== a; setzeVortrag(['regie', 'leinwand'].includes(a));
+  if (a !== 'einstieg') uebungAus(); if (a === 'einstieg') zeigeSchritt(); zu(); if (a === 'auswahl') { zeigeFarben('farbwahl'); zeigeModus(); zeigeListe(); } if (a === 'vorbereiten') zeigeVorbereitung(); if (a === 'regie' || a === 'leinwand') zeichne(true); meldung();
 }
 const gehe = h => { if (location.hash === '#' + h) ansicht(); else location.hash = h; };
 
@@ -89,12 +89,13 @@ async function nimmDateien(fl, zuDeck) {
 const linkId = t => (t.match(/docs\.google\.com\/presentation\/(?:u\/\d+\/)?d\/([\w-]{20,})/) || [])[1];
 $('glink').oninput = () => { const id = linkId($('glink').value); $('gladen').hidden = !id; if (id) $('gladen').href = `https://docs.google.com/presentation/d/${id}/export/pptx`; $('ghinweis').textContent = id ? 'Lädt die Präsentation als PowerPoint auf dein Gerät. Leg die Datei dann oben rein.' : ''; };
 let zuWem = null; const waehle = d => { zuWem = d; $('datei').value = ''; $('datei').click(); };
-$('datei').onchange = e => nimmDateien(e.target.files, zuWem); $('ablage').onclick = $('neuedatei').onclick = () => waehle(null);
+$('datei').onchange = e => nimmDateien(e.target.files, zuWem); $('marke').append(schreibe('Freihand')); $('ablage').onclick = $('neuedatei').onclick = () => waehle(null);
 addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('drauf'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drauf'); });
 addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('drauf'); if (['auswahl', 'vorbereiten'].includes(wo())) nimmDateien(e.dataTransfer.files, wo() === 'vorbereiten' && V && !V.fest ? V : null); });
 $('fern').onclick = () => { V = null; motor = null; z = { d: fremd.d, i: fremd.i, v: fremd.v }; gehe('regie'); };
 
 /* ---- Farbe der App ---- */
+function zeigeModus() { $('modus').replaceChildren(...[['auto', 'Automatisch'], ['hell', 'Hell'], ['dunkel', 'Dunkel']].map(([k, n], i) => { const b = neu('button', { textContent: n, onclick: () => { setzeModus(k); zeigeModus(); $('modus').children[i].focus(); } }); b.setAttribute('aria-pressed', String(k === modusJetzt)); return b; })); }
 function zeigeFarben(id) {
   $(id).replaceChildren(...Object.entries(FARBEN).map(([k, f]) => { const i = neu('i'); i.style.background = `linear-gradient(${f[2]} 62%, ${f[5]} 62%)`; const b = neu('button', { onclick: () => { setzeFarbe(k, true); zeigeFarben(id); [...$(id).children][Object.keys(FARBEN).indexOf(k)].focus(); } }, i, f[0]); b.setAttribute('aria-pressed', String(k === farbeJetzt)); return b; }));
 }
@@ -102,7 +103,7 @@ function zeigeFarben(id) {
 /* ---- Sichern: eine Datei mit Folien, Text, Stichworten und Generalprobe ---- */
 const alsText = b => new Promise((ja, nein) => { const r = new FileReader(); r.onload = () => ja(r.result); r.onerror = nein; r.readAsDataURL(b); });
 async function sicherAlsDatei(d) {
-  const { id, adr, ...r } = d, blob = new Blob([JSON.stringify({ art: 'mitlesen', fassung: 1, deck: { ...r, bilder: await Promise.all((d.bilder || []).map(alsText)) } })], { type: 'application/octet-stream' }), a = neu('a', { href: URL.createObjectURL(blob), download: (d.titel.replace(/[^\p{L}\p{N}._ -]+/gu, ' ').trim().slice(0, 80) || 'Präsentation') + '.mitlesen' });
+  const { id, adr, ...r } = d, blob = new Blob([JSON.stringify({ art: 'mitlesen', fassung: 1, deck: { ...r, bilder: await Promise.all((d.bilder || []).map(alsText)) } })], { type: 'application/octet-stream' }), a = neu('a', { href: URL.createObjectURL(blob), download: (d.titel.replace(/[^\p{L}\p{N}._ -]+/gu, ' ').trim().slice(0, 80) || 'Präsentation') + '.freihand' });
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   $('vormeldung').hidden = false; $('vormeldung').textContent = `Gesichert mit Folien, Text und Stichworten. ${iOS ? 'Die Datei liegt in der App „Dateien“ unter Downloads.' : 'Die Datei liegt in deinen Downloads.'} Auf einem anderen Gerät legst du sie auf der Startseite rein.`;
 }

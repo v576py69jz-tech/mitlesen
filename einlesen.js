@@ -45,7 +45,7 @@
   /* deck: vorhandene Präsentation, zu der etwas dazukommt, oder null */
   async function einlesen(dateien, deck, sagen) {
     let gemischt = false, pdfF = null, ppt = null, cl = null, skript = '', name = ''; const hin = [], hoch = [];
-    for (const d of dateien) if (/\.mitlesen(\.json)?$/i.test(d.name)) return gesichert(d);
+    for (const d of dateien) if (/\.(freihand|mitlesen)(\.json)?$/i.test(d.name)) return gesichert(d);
     for (const d of dateien) {
       const e = d.name.split('.').pop().toLowerCase(); sagen(`Lese „${d.name}“ …`);
       if (['pptx', 'potx', 'ppsx', 'pptm', 'docx'].includes(e) && !g.JSZip) await skriptLaden(adresse('fremd/zip.js'));
