@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Mitlesen</title>
+<meta name="claude:search" content="Vortragsseite für beliebige Präsentationen: Claude Slides, PowerPoint, Keynote, Google Slides oder PDF hineinlegen, dazu auf Wunsch ein Skript. Sie hört beim Sprechen zu und blättert die Folien von selbst weiter. Ohne Skript lernt sie aus einer Generalprobe. Mit Regieansicht, Leinwand für den Beamer und Fernbedienung am Handy. Andere Namen: Souffleur, Teleprompter, automatischer Folienwechsler, Speaker View.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400..700&display=swap">
+<style>
+/* Lenns Präsentationsdesign, Farbwelt Bordeaux & Rosé. Jost, Flächen bis zum Rand, keine Karten. */
+:root{color-scheme:dark;--dunkel:#230C12;--dunkel2:#581E2B;--hell:#F6EAE4;--hell2:#D2B8B1;--akzent:#CF9D89;--kontrast:#1D2C42}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--dunkel);color:var(--hell);font:17px/1.45 Jost,'Century Gothic',Arial,sans-serif;overflow:hidden}
+button,select,.knopf{font:inherit;font-weight:700;color:var(--hell);background:none;border:0;min-height:48px;padding:0 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}
+select{background:var(--dunkel);font-size:16px}
+:focus-visible{outline:3px solid var(--akzent);outline-offset:-3px}
+button:disabled{opacity:.45;cursor:default}
+[hidden]{display:none!important}
+.folie{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#0B0406}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style></head><body>
+<style>
+#regie{height:100%;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1.25fr) minmax(0,1fr)}
+#skript{overflow-y:auto;padding:45vh 48px 60vh 48px;font-size:34px;line-height:1.38;scrollbar-width:none}
+#skript::-webkit-scrollbar{display:none}
+#skript section{max-width:26em;cursor:pointer;margin-bottom:.7em;color:#B2958F}
+#skript section.da{color:var(--hell)}
+#skript b{display:block;font-size:17px;line-height:1.4;color:var(--akzent);font-weight:700;margin-bottom:4px}
+#skript p{margin:0;white-space:pre-line}
+#skript i{font-style:normal}
+#skript i.weg{color:#8E6A68}
+#skript i.hier{color:var(--akzent)}
+#blick{background:#0B0406;overflow-y:auto;scrollbar-width:none}
+#danach{padding:24px 32px 8px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:start}
+#danach p{margin:0}
+#danach .satz{font-size:26px;line-height:1.2;font-weight:700;margin-top:4px}
+#hinweis{padding:12px 32px 24px;color:var(--hell2);margin:0;white-space:pre-line}
+#leiste{grid-column:1/-1;background:var(--kontrast);display:flex;flex-wrap:wrap;align-items:stretch;min-height:76px}
+#leiste.an{background:var(--akzent);color:var(--dunkel)}
+#leiste.an button,#leiste.an .knopf{color:var(--dunkel)}
+#mik{font-size:24px;padding:0 32px;min-height:76px}
+#leiste:not(.an) #mik{background:var(--akzent);color:var(--dunkel)}
+#lage{flex:1 1 260px;padding:10px 20px;align-self:center;line-height:1.3}
+#gehoert{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#zaehler{align-self:center;padding:0 16px;line-height:1.25;text-align:right;font-variant-numeric:tabular-nums;margin-left:auto}
+#zaehler b{font-size:24px}
+#neben{display:flex;flex-wrap:wrap;padding:6px 18px;background:var(--dunkel);flex:1 0 100%;color:var(--hell)}
+#leiste.an #neben button,#leiste.an #neben .knopf{color:var(--hell)}
+#neben button.ist{background:var(--akzent);color:var(--dunkel)!important}
+#neben label{display:inline-flex;align-items:center;padding-left:14px}
+#handknoepfe{display:flex}#handknoepfe button{font-size:22px;padding:0 22px}
+@media(max-width:900px){
+ #regie{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr)}
+ #blick{order:0;overflow:visible}#leiste{order:1}#skript{order:2;font-size:24px;padding:90px 20px 50vh}
+ #danach,#hinweis{display:none}
+ #handknoepfe{flex:1 0 100%;order:-1;background:var(--dunkel2)}#handknoepfe button{flex:1;justify-content:center;min-height:72px;font-size:26px;color:var(--hell)!important}
+ #handknoepfe button:last-child{flex:2;background:var(--akzent);color:var(--dunkel)!important}
+ #mik{font-size:20px;padding:0 20px;min-height:60px;flex:1 0 100%;justify-content:center}#leiste.an #mik{border-bottom:0}
+ #leiste:not(.an) #mik:not(:disabled){background:var(--kontrast);color:var(--hell)}
+ #lage{flex:1 1 170px}#zaehler b{font-size:20px}#neben{padding:2px 6px}#neben button,#neben .knopf,#neben label{padding:0 10px}
+}
+</style>
+<main id="regie" hidden>
+ <div id="skript" aria-label="Skript zum Mitlesen" tabindex="0"></div>
+ <div id="blick">
+  <div class="folie" id="jetzt" role="img" aria-label="Aktuelle Folie"></div>
+  <div id="danach"><div class="folie" id="gleich" role="img" aria-label="Nächste Folie"></div><div><p id="danachart">Danach</p><p class="satz" id="stichwort"></p></div></div>
+  <p id="hinweis"></p>
+ </div>
+ <div id="leiste">
+  <button id="mik" disabled>Mikrofon an</button>
+  <div id="lage" role="status"><span id="meldung">Vortrag wird geladen …</span><span id="gehoert"></span></div>
+  <div id="zaehler"><b id="nr"></b><br><span id="uhr"></span></div>
+  <div id="handknoepfe"><button id="rueck">Zurück</button><button id="vor">Weiter</button></div>
+  <div id="neben">
+   <a class="knopf" id="zurleinwand" target="_blank" rel="noopener">Leinwand öffnen</a>
+   <button id="zurueckliste">Alle Präsentationen</button>
+   <button id="probe">Probelauf</button>
+   <button id="lernen">Generalprobe</button>
+   <button id="halt" aria-pressed="false">Folie halten</button>
+   <label>Blättern <select id="art"><option value="ende">am Satzende</option><option value="beginn">beim nächsten Satz</option></select></label>
+   <button id="anfang">Von vorn</button>
+  </div>
+ </div>
+</main>
+<style>
+.seite{height:100%;overflow-y:auto}
+.seite h1{font-size:clamp(34px,5vw,64px);line-height:1.05;letter-spacing:-1px;margin:0;text-wrap:balance}
+#ablage{display:flex;flex-direction:column;justify-content:flex-end;width:100%;min-height:44vh;padding:48px;background:var(--dunkel2);cursor:pointer;gap:16px;align-items:flex-start;white-space:normal;text-align:left;font-weight:400}
+#ablage.drauf{background:var(--akzent);color:var(--dunkel)}
+#ablage strong{font-size:clamp(40px,7.4vw,112px);line-height:1;letter-spacing:-.025em}
+#ablage span{font-size:20px;max-width:46em}
+#auswahlmeldung,#vormeldung{padding:18px 48px;font-size:20px;margin:0;background:var(--kontrast);white-space:pre-line}
+#wege{padding:18px 48px 0;font-size:18px}#wege summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}#wege summary::before{content:'+';width:1.2em;color:var(--akzent)}#wege details[open] summary::before{content:'–'}#wege p{margin:0 0 14px;padding-left:1.2em;max-width:44em;color:var(--hell2)}#wege label{display:block}#glink{width:min(100%,34em);min-height:48px;font:inherit;color:var(--hell);background:#33131B;border:0;padding:0 14px}#gladen{background:var(--akzent);color:var(--dunkel)}
+#liste{padding:32px 48px 80px}
+#liste h2{font-size:22px;margin:0 0 12px}
+#liste button{width:100%;display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;align-items:center;padding:14px 0;text-align:left;white-space:normal}
+#liste b{font-size:30px;line-height:1.15;display:block}#liste small{font-size:17px;font-weight:400;color:var(--hell2)}
+#fern{width:100%;min-height:84px;background:var(--akzent);color:var(--dunkel);font-size:22px;padding:0 48px;white-space:normal;text-align:left}
+#kopf{padding:40px 48px 28px;background:var(--dunkel2)}#kopf p{font-size:20px;margin:14px 0 0;max-width:46em}
+#tun{display:flex;flex-wrap:wrap;background:var(--dunkel);position:sticky;top:0;z-index:2;padding:0 34px}
+#tun button{min-height:64px}#tun .haupt{background:var(--akzent);color:var(--dunkel);font-size:22px;padding:0 28px}
+#folienliste{padding:32px 48px 80px}
+.zeile{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:32px;margin-bottom:32px;content-visibility:auto;contain-intrinsic-size:auto 220px}
+.zeile label{display:block;color:var(--hell2);margin-bottom:6px}
+.zeile textarea{width:100%;min-height:130px;font:inherit;font-size:20px;line-height:1.4;color:var(--hell);background:#33131B;border:0;padding:14px 16px;resize:vertical;field-sizing:content;max-height:420px}
+.zeile textarea::placeholder{color:#B2958F}
+.zeile p{margin:0;font-size:20px;white-space:pre-line}
+@media(max-width:700px){#ablage,#kopf{padding:28px 20px}#wege{padding:14px 20px 0}#liste,#folienliste{padding:24px 20px 60px}#auswahlmeldung,#vormeldung,#fern{padding-inline:20px}#tun{padding:0 6px}
+ #liste button{grid-template-columns:120px minmax(0,1fr);gap:16px}#liste b{font-size:22px}.zeile{grid-template-columns:minmax(0,1fr);gap:10px}}
+</style>
+<main id="auswahl" class="seite">
+ <button id="fern" hidden></button>
+ <button id="ablage"><strong>Präsentation<br>hier reinlegen</strong><span>Claude Slides, PowerPoint, Keynote oder PDF. Hast du ein Skript, leg es gleich dazu. Die Dateien bleiben in diesem Browser.</span></button>
+ <div id="wege"><details><summary>Aus Claude Slides, mit allen Animationen</summary><p>Präsentation öffnen, auf Export tippen, „Web page (.html)“ wählen und „Include speaker notes“ anlassen. Die Datei hier reinlegen.</p></details>
+ <details><summary>Aus Google Slides</summary><p><label for="glink">Link zur Präsentation einfügen</label><input id="glink" type="url" placeholder="https://docs.google.com/presentation/d/…"> <a class="knopf" id="gladen" target="_blank" rel="noopener" hidden>Als PowerPoint laden</a> <span id="ghinweis"></span></p></details>
+ <details><summary>Aus Keynote</summary><p>In Keynote „Exportieren“, dann „PowerPoint“ wählen. So kommen auch Notizen und einfache Klick-Animationen mit.</p></details></div>
+ <p id="auswahlmeldung" role="status" hidden></p>
+ <div id="liste"></div>
+</main>
+<main id="vorbereiten" class="seite" hidden>
+ <div id="kopf"><h1 id="vtitel"></h1><p id="vstand"></p></div>
+ <div id="tun"></div>
+ <p id="vormeldung" role="status" hidden></p>
+ <div id="folienliste"></div>
+</main>
+<input id="datei" type="file" multiple hidden accept=".html,.htm,.pdf,.pptx,.ppsx,.potx,.pptm,.key,.txt,.md,.docx,.ppt,.odp">
+<style>
+#leinwand{position:fixed;inset:0;background:#000;display:grid;place-items:center}
+#leinwand .folie{width:min(100vw,177.78vh)}
+#lbar{position:absolute;left:0;bottom:0;background:var(--akzent);display:flex;flex-wrap:wrap;align-items:center;transition:opacity .3s}
+#lbar button{color:var(--dunkel);font-size:20px;padding:0 24px;min-height:60px}
+#lbar span{color:var(--dunkel);padding:0 24px 0 8px}
+#leinwand.still{cursor:none}#leinwand.still #lbar{opacity:0;pointer-events:none}
+</style>
+<div id="leinwand" hidden><div class="folie" id="gross"></div>
+ <div id="lbar"><button id="voll">Vollbild</button><button id="lmik" disabled>Mikrofon an</button><button id="zurregie">Zur Regie</button><span id="lmeldung"></span></div></div>
+
+<script src="motor.js"></script>
+<script src="thema.js"></script>
+<script src="mitleser.js"></script>
+<script src="skript.js"></script>
+<script src="claude-slides.js"></script>
+<script src="pptx.js"></script>
+<script src="einlesen.js"></script>
+<script src="hoerer.js"></script>
+<script src="app.js"></script>
+</body></html>

@@ -1,1 +1,47 @@
-# mitlesen
+# Mitlesen
+
+Hört beim Vortragen zu und blättert die Folien von selbst weiter. Läuft im Browser, ohne Installation und ohne Server.
+
+## Öffnen
+
+Wenn GitHub Pages eingeschaltet ist: **https://v576py69jz-tech.github.io/mitlesen/**
+
+Einschalten: Settings → Pages → Source „Deploy from a branch“ → Branch `main`, Ordner `/ (root)` → Save.
+
+## So geht es
+
+1. Seite am Laptop in Chrome oder Edge öffnen.
+2. Präsentation reinlegen. Wer ein Skript hat, legt es gleich dazu (Word, PDF oder Text).
+3. „Vortragen“, dann „Mikrofon an“. „Leinwand öffnen“ zeigt nur die Folie für den Beamer.
+
+Von Hand blättern geht jederzeit: Pfeiltasten, Leertaste oder Presenter. `M` schaltet das Mikrofon, `H` hält die Folie, `F` macht Vollbild.
+
+## Was hineinpasst
+
+| Quelle | Weg | Notizen | Animationen |
+| --- | --- | --- | --- |
+| Claude Slides | Export, „Web page (.html)“, „Include speaker notes“ anlassen | ja | ja |
+| PowerPoint | `.pptx` direkt | ja | Einblenden und Ausblenden per Klick |
+| Google Slides | Link einfügen, als PowerPoint laden | ja | Einblenden und Ausblenden per Klick |
+| Keynote | Exportieren, PowerPoint | ja | was Keynote mitgibt |
+| PDF | direkt | nein | nein |
+
+PowerPoint-Folien werden nachgezeichnet. Diagramme und SmartArt fehlen, dafür die Präsentation zusätzlich als PDF nutzen.
+
+## Woran es erkennt, dass es blättern muss
+
+- **Mit Skript oder Notizen** folgt es dem Wortlaut. Hörfehler, ausgelassene Sätze und freie Einschübe hält es aus.
+- **Ohne Skript** vergleicht es das Gesagte mit dem Inhalt der Folien. Das ist deutlich ungenauer, vor allem bei Folien mit wenig Text.
+- **Generalprobe** (freiwillig): einmal sprechen und selbst blättern, danach kennt es die ungefähren Worte.
+
+Mit einer Marke wie `[Klick]` in den Notizen lässt sich festlegen, an welcher Stelle eine Animation kommt.
+
+## Datenschutz
+
+Präsentationen, Skripte und Mitschriften bleiben im Browser. Die Spracherkennung macht der Browser selbst: Chrome schickt den Ton dafür an Google, Safari an Apple. Deshalb braucht es Internet.
+
+## Aufbau
+
+`motor.js` folgt dem Wortlaut, `thema.js` erkennt Themen, `mitleser.js` verbindet beides. `einlesen.js`, `claude-slides.js`, `pptx.js` und `skript.js` lesen Dateien. `hoerer.js` ist die Spracherkennung, `app.js` die Oberfläche. Test: `node tests/test.js`
+
+In `fremd/` liegen [PDF.js](https://github.com/mozilla/pdf.js) (Apache 2.0) und [JSZip](https://github.com/Stuk/jszip) (MIT).

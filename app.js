@@ -1,0 +1,269 @@
+{
+const SEITE = '';
+const $ = id => document.getElementById(id), sicher = (f, x) => { try { return f(); } catch { return x; } };
+const neu = (n, o = {}, ...k) => { const e = Object.assign(document.createElement(n), o); e.append(...k); return e; };
+const GRUND = `*{margin:0}section{width:1920px;height:1080px;position:absolute;left:0;top:0;overflow:hidden;box-sizing:border-box;isolation:isolate}
+h1{font-size:96px}h2{font-size:64px}p,h1,h2,li{overflow-wrap:break-word;text-wrap:pretty}
+.flaeche{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+.unsichtbar{visibility:hidden!important}.blende{animation:blende 350ms ease both}@keyframes blende{from{opacity:0}to{opacity:1}}
+.ruhig *{animation:none!important}@media(prefers-reduced-motion:reduce){*{animation:none!important}}`;
+
+/* ---- Ablage im Browser. Fällt sie aus, lebt alles bis zum Schließen der Seite. ---- */
+const DECKS = new Map(); let db = null;
+const dbAuf = new Promise(ja => { try { const r = indexedDB.open('mitlesen', 1); r.onupgradeneeded = () => r.result.createObjectStore('decks', { keyPath: 'id' }); r.onsuccess = () => { db = r.result; ja(); }; r.onerror = () => ja(); setTimeout(ja, 1500); } catch { ja(); } });
+const dbTu = (art, f) => new Promise(ja => { if (!db) return ja(null); try { const t = db.transaction('decks', art), r = f(t.objectStore('decks')); t.oncomplete = () => ja(r.result); t.onerror = t.onabort = () => ja(null); } catch { ja(null); } });
+const ohneAdr = d => { const { adr, ...r } = d; return r; };
+async function sichere(d) { DECKS.set(d.id, d); if (!d.fest) await dbTu('readwrite', s => s.put(ohneAdr(d))); }
+function bildAdr(d) { return d.adr || (d.adr = (d.bilder || []).map(b => URL.createObjectURL(b))); }
+
+let V = null, TEILE = [], motor = null, z = { d: '', i: 0, v: 0 }, start0 = 0, wortStand = 0, fremd = null;
+
+/* Eine Bühne zeigt eine Folie, abgeschirmt vom Rest der Seite */
+class Buehne {
+  constructor(el, ruhig) {
+    const s = el.shadowRoot || el.attachShadow({ mode: 'open' }); this.st = neu('style'); this.f = neu('div', { className: 'flaeche' + (ruhig ? ' ruhig' : '') }); s.replaceChildren(this.st, this.f); this.ruhig = ruhig; this.leer();
+    const mass = () => { const k = el.clientWidth / 1920; if (k) this.f.style.transform = `scale(${k})`; }; this.ro = new ResizeObserver(mass); this.ro.observe(el); mass();
+  }
+  leer() { this.d = null; this.nr = -1; this.f.replaceChildren(); }
+  zeige(d, nr, klick) {
+    if (!d || !d.folien[nr]) return this.leer();
+    if (this.d !== d) { this.leer(); this.d = d; this.st.textContent = GRUND + (d.css || ''); }
+    if (this.nr !== nr) {
+      const adr = bildAdr(d), alt = [...this.f.children], h = neu('div'); h.append(...new DOMParser().parseFromString(d.folien[nr].html, 'text/html').body.children); const g_saeubere = x => { saeubern(x); for (const e of x.querySelectorAll('[src^="bild:"]')) e.setAttribute('src', adr[+e.getAttribute('src').slice(5)] || ''); for (const e of x.querySelectorAll('[style*="bild:"]')) e.setAttribute('style', e.getAttribute('style').replace(/bild:(\d+)/g, (_, n) => adr[+n] || '')); };
+      g_saeubere(h); const s = h.firstElementChild; if (!this.ruhig && alt.length) s.classList.add('blende'); this.f.append(s); this.nr = nr; this.s = s; this.k = -1;
+      this.ruhig ? alt.forEach(a => a.remove()) : setTimeout(() => alt.forEach(a => a.remove()), 400);
+    }
+    this.stufe(d.folien[nr], klick);
+  }
+}
+/* Animationen einer Folie auf Klick-Stand k bringen: ein Schritt vorwärts bewegt sich, alles andere springt */
+Buehne.prototype.stufe = function (f, k) {
+  const bau = f.bau || [], alt = this.k, sanft = !this.ruhig && !matchMedia('(prefers-reduced-motion:reduce)').matches, el = x => this.s.querySelector(x.wahl || `[data-frame-id="${CSS.escape(x.id)}"]`), spiel = x => { const e = el(x); if (e) try { e.animate(x.kf, x.opt); } catch {} }; if (alt === k) return; this.k = k;
+  if (alt !== k - 1 || alt < 0) this.s.getAnimations?.({ subtree: true }).forEach(a => a instanceof CSSAnimation || a.cancel());
+  const da = new Map(); bau.forEach((b, n) => { for (const x of b.rein) { const e = el(x); if (e && !da.has(e)) da.set(e, false); if (e && n < k) da.set(e, true); } for (const x of b.raus) { const e = el(x); if (e && !da.has(e)) da.set(e, true); if (e && n < k) da.set(e, false); } });
+  const geht = new Set(); if (sanft && alt === k - 1 && alt >= 0) { bau[k - 1].rein.forEach(spiel); for (const x of bau[k - 1].raus) { const e = el(x); if (e) { geht.add(e); spiel(x); setTimeout(() => this.k >= k && !da.get(e) && e.classList.add('unsichtbar'), (x.opt.duration || 0) + (x.opt.delay || 0)); } } }
+  if (sanft && alt < 0 && k === 0) (f.ankunft || []).forEach(spiel); da.forEach((an, e) => { if (!geht.has(e)) e.classList.toggle('unsichtbar', !an); });
+};
+const B = {}; const buehne = (id, ruhig) => B[id] || (B[id] = new Buehne($(id), ruhig));
+
+/* ---- Ansichten ---- */
+const ANSICHTEN = ['auswahl', 'vorbereiten', 'regie', 'leinwand'];
+const wo = () => { const h = location.hash.slice(1); return ANSICHTEN.includes(h) ? h : 'auswahl'; }, leinwand = () => wo() === 'leinwand';
+function ansicht() {
+  let a = wo(); if (a === 'vorbereiten' && !V) a = 'auswahl'; if (a === 'regie' && !V && !fremd) a = 'auswahl';
+  for (const n of ANSICHTEN) $(n).hidden = n !== a;
+  if (a === 'auswahl') zeigeListe(); if (a === 'vorbereiten') zeigeVorbereitung(); if (a === 'regie' || a === 'leinwand') zeichne(true); meldung();
+}
+const gehe = h => { if (location.hash === '#' + h) ansicht(); else location.hash = h; };
+
+/* ---- Auswahl ---- */
+function worteGesamt(d) { return d.folien.reduce((s, f) => s + (f.auto === false ? 0 : (f.teile.join(' ').trim() || f.probe?.text || '').split(/\s+/).filter(Boolean).length), 0); }
+function zustand(d) {
+  const pf = d.folien.filter(f => f.auto !== false), s = pf.filter(f => f.teile.join('').trim()).length, p = pf.filter(f => !f.teile.join('').trim() && f.probe).length, n = pf.length, da = s + p;
+  return { n, s, p, da, bereit: da >= n * 0.7, text: da === 0 ? 'Ohne Skript' : da < n * 0.7 ? `${da} von ${n} Folien haben Text` : p > s ? 'Geprobt, bereit' : 'Mit Skript, bereit' };
+}
+function zeigeListe() {
+  const l = $('liste'); l.replaceChildren(); if (DECKS.size) l.append(neu('h2', { textContent: 'Deine Präsentationen' }));
+  for (const d of [...DECKS.values()].sort((a, b) => b.t - a.t)) {
+    const f = neu('div', { className: 'folie' }), b = neu('button', { onclick: () => { nimmDeck(d); gehe('vorbereiten'); } }, f, neu('span', {}, neu('b', { textContent: d.titel }), neu('small', { textContent: `${d.folien.length} Folien. ${zustand(d).text}` })));
+    schriften(d); l.append(b); new Buehne(f, true).zeige(d, 0, 9);
+  }
+  $('fern').hidden = !fremd; if (fremd) $('fern').textContent = `Auf deinem anderen Gerät läuft „${fremd.titel}“. Hier fernsteuern`;
+}
+let laedt = false;
+async function nimmDateien(fl, zuDeck) {
+  const dateien = [...fl]; if (!dateien.length || laedt) return; laedt = true; const m = $(zuDeck ? 'vormeldung' : 'auswahlmeldung'); const sagen = t => { m.hidden = !t; m.textContent = t; };
+  try {
+    const { deck, hinweise } = await einlesen(dateien, zuDeck, sagen); await sichere(deck); if (deck.adr) delete deck.adr; nimmDeck(deck, true); sagen('');
+    if (wo() !== 'vorbereiten') gehe('vorbereiten'); else zeigeVorbereitung(); $('vormeldung').hidden = !hinweise.length; $('vormeldung').textContent = hinweise.join('\n'); $('vorbereiten').scrollTop = 0;
+  } catch (e) { sagen(e?.text || 'Diese Datei konnte ich nicht lesen. Exportiere die Präsentation als PDF und versuch es noch einmal.'); if (!e?.text) console.error(e); }
+  laedt = false;
+}
+const linkId = t => (t.match(/docs\.google\.com\/presentation\/(?:u\/\d+\/)?d\/([\w-]{20,})/) || [])[1];
+$('glink').oninput = () => { const id = linkId($('glink').value); $('gladen').hidden = !id; if (id) $('gladen').href = `https://docs.google.com/presentation/d/${id}/export/pptx`; $('ghinweis').textContent = id ? 'Lädt die Präsentation als PowerPoint auf dein Gerät. Leg die Datei dann oben rein.' : ''; };
+let zuWem = null; const waehle = d => { zuWem = d; $('datei').value = ''; $('datei').click(); };
+$('datei').onchange = e => nimmDateien(e.target.files, zuWem); $('ablage').onclick = () => waehle(null);
+addEventListener('dragover', e => { e.preventDefault(); $('ablage').classList.add('drauf'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) $('ablage').classList.remove('drauf'); });
+addEventListener('drop', e => { e.preventDefault(); $('ablage').classList.remove('drauf'); if (['auswahl', 'vorbereiten'].includes(wo())) nimmDateien(e.dataTransfer.files, wo() === 'vorbereiten' && V && !V.fest ? V : null); });
+$('fern').onclick = () => { V = null; motor = null; z = { d: fremd.d, i: fremd.i, v: fremd.v }; gehe('regie'); };
+
+/* ---- Vorbereitung ---- */
+let loeschen = 0;
+function zeigeVorbereitung() {
+  const d = V, q = zustand(d); $('vtitel').textContent = d.titel; if (!laedt) $('vormeldung').hidden = true;
+  $('vstand').textContent = q.bereit ? (q.p > q.s ? `Ich kenne deine Generalprobe und weiß, was du zu ${q.da} von ${q.n} Folien sagst. Sprich ruhig frei, es muss nicht wörtlich stimmen.` : `${q.da} von ${q.n} Folien haben Text. Ich folge deinem Skript und blättere am Ende jeder Folie.`)
+    : `${q.da ? `${q.n - q.da} Folien haben` : 'Diese Präsentation hat'} kein Skript. Ich höre dir zu und erkenne am Inhalt der Folien, wo du bist. Bei Folien mit wenig Text bin ich dabei unsicher, dann blätterst du nach. Mit Skript, Notizen oder einer Generalprobe wird es deutlich genauer.`;
+  const t = $('tun'), k = (text, f, haupt) => t.append(neu('button', { textContent: text, onclick: f, className: haupt ? 'haupt' : '' })); t.replaceChildren();
+  k('Vortragen', () => { setze(0); start0 = 0; gehe('regie'); }, true);
+  if (!d.fest) { k('Skript dazulegen', () => waehle(d)); }
+  if (!d.fest) k(q.p ? 'Neu proben' : 'Generalprobe', probeStart); k('Alle Präsentationen', () => gehe('auswahl'));
+  if (!d.fest) k(loeschen === d.id ? 'Wirklich löschen?' : 'Löschen', async () => { if (loeschen !== d.id) { loeschen = d.id; zeigeVorbereitung(); return; } loeschen = 0; DECKS.delete(d.id); await dbTu('readwrite', s => s.delete(d.id)); V = null; motor = null; gehe('auswahl'); });
+  const l = $('folienliste'); l.replaceChildren();
+  d.folien.forEach((f, n) => {
+    const bild = neu('div', { className: 'folie' }), r = neu('div'); l.append(neu('div', { className: 'zeile' }, bild, r)); const id = 'text' + n, ausProbe = !f.teile.join('').trim() && f.probe;
+    const sicht = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { sicht.disconnect(); new Buehne(bild, true).zeige(d, n, 9); } }, { root: $('vorbereiten'), rootMargin: '600px' }); sicht.observe(bild);
+    if (d.fest) { r.append(neu('label', { textContent: `Folie ${n + 1}` + (f.auto === false ? ', blätterst du selbst' : '') }), neu('p', { textContent: f.teile.join('\n') })); return; }
+    const ta = neu('textarea', { id, value: ausProbe ? f.probe.text : f.teile.join('\n[Klick]\n').replace(/^(\s*\[Klick\]\s*)+$/, ''), placeholder: 'Was sagst du hier? Du kannst es eintippen oder bei der Generalprobe mitschreiben lassen.' });
+    ta.onchange = async () => { const w = ta.value.trim(); if (ausProbe) f.probe = w ? { text: w, woerter: w.split(/\s+/).length } : null; else { f.teile = aufKlicks(w, f); f.von = w ? 'von dir' : ''; } await sichere(d); const i = z.i; nimmDeck(d, true); z.i = i; const o = $('vorbereiten').scrollTop; const aktiv = document.activeElement?.id; zeigeVorbereitung(); $('vorbereiten').scrollTop = o; if (aktiv) $(aktiv)?.focus(); };
+    r.append(neu('label', { htmlFor: id, textContent: `Folie ${n + 1}` + (f.bau?.length ? ` mit ${f.bau.length} ${f.bau.length > 1 ? 'Klicks' : 'Klick'}` : '') + (ausProbe ? ', aus der Generalprobe' : f.von ? ', ' + ({ Notizen: 'aus den Notizen', Skript: 'aus dem Skript' }[f.von] || f.von) : '') }), ta);
+  });
+}
+
+/* ---- Präsentation in den Mitleser laden ---- */
+const geladen = new Set();
+function schriften(d) { for (const u of d.links || []) if (!geladen.has(u) && /^https:\/\/fonts\.googleapis\.com\//.test(u)) { geladen.add(u); document.head.append(neu('link', { rel: 'stylesheet', href: u })); } for (const s of d.schriften || []) { const k = d.id + s.name + s.weight + s.style; if (geladen.has(k)) continue; geladen.add(k); try { new FontFace(s.name, `url(${s.daten})`, { weight: s.weight, style: s.style }).load().then(f => document.fonts.add(f)).catch(() => {}); } catch {} } }
+function nimmDeck(d, frisch) {
+  if (V === d && motor && !frisch) return; if (probe) probeAus(); lern = null; V = d; fremd = null; schriften(d);
+  motor = new Mitleser(d.folien, (i, g) => setze(i, g)); motor.art = sicher(() => localStorage.getItem('mitlesen-art'), '') === 'beginn' ? 'beginn' : 'ende'; TEILE = motor.teile; Object.values(B).forEach(b => b.leer());
+  z = { d: d.id, i: 0, v: z.v + 1 }; baueSkript(); sende();
+}
+
+/* Skript mit einem Element je Wort */
+const W = [], abs = [];
+function baueSkript() {
+  const box = $('skript'); box.textContent = ''; W.length = abs.length = 0; wortStand = 0;
+  TEILE.forEach((t, i) => {
+    const p = neu('p'), s = neu('section', { onclick: () => setze(i) }, neu('b', { textContent: t.klick ? 'Klick' : `Folie ${t.folie + 1}` + (t.probe ? ', so hast du es geprobt' : '') }), p); let a = 0; const von = W.length;
+    if (t.auto) for (const w of motorWoerter(t.text)) { p.append(t.text.slice(a, w.a)); const e = neu('i', { textContent: t.text.slice(w.a, w.b) }); p.append(e); W.push(e); a = w.b; }
+    p.append(t.text.slice(a)); if (!t.text.trim()) p.append(t.klick ? V.folien[t.folie].bau[t.klick - 1]?.text.trim() || 'Animation' : V.folien[t.folie].titel || 'Ohne Text'); abs.push({ s, von }); box.append(s);
+  });
+}
+function stelle(n, roll) {
+  const alt = wortStand; wortStand = n; for (let k = Math.min(alt, n); k < Math.max(alt, n) && k < W.length; k++) W[k].classList.toggle('weg', k < n);
+  document.querySelector('#skript i.hier')?.classList.remove('hier'); const t = TEILE[z.i], e = W[n]; if (e && t.auto && t.text.trim()) e.classList.add('hier');
+  const ziel = n > abs[z.i].von && e ? e : abs[z.i].s, box = $('skript'); if ($('regie').hidden) return; const ab = ziel.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight * .32;
+  if (roll || Math.abs(ab) > box.clientHeight * .12) box.scrollTo({ top: box.scrollTop + ab, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+}
+function zeichne(roll) {
+  if (fremd && !V) { $('skript').replaceChildren(neu('section', { className: 'da' }, neu('p', { textContent: `„${fremd.titel}“ liegt auf deinem anderen Gerät. Hier blätterst du nur.` }))); $('nr').textContent = `Folie ${fremd.f} von ${fremd.fn}`; $('danach').hidden = $('jetzt').hidden = true; $('uhr').textContent = ''; return; }
+  if (!V) { B.gross?.leer(); return; } const t = TEILE[z.i], n = TEILE[z.i + 1]; $('danach').hidden = $('jetzt').hidden = false;
+  if (leinwand()) { buehne('gross').zeige(V, t.folie, t.klick); return; } if (wo() !== 'regie') return;
+  buehne('jetzt').zeige(V, t.folie, t.klick); buehne('gleich', true).zeige(V, n ? n.folie : -1, n ? n.klick : 0); $('gleich').hidden = !n; abs.forEach((a, i) => a.s.classList.toggle('da', i === z.i));
+  $('nr').textContent = `Folie ${t.folie + 1} von ${V.folien.length}`; const wo2 = weiterBei(t, n); $('danachart').textContent = wo2[0]; $('stichwort').textContent = wo2[1]; $('hinweis').textContent = (V.folien[t.folie].hinweis || []).join('\n');
+  stelle(Math.max(motor.stand, abs[z.i].von), roll); zeit();
+}
+function weiterBei(t, n) {
+  if (!n) return ['Letzte Folie', '']; if (!t.auto || !n.auto) return ['Hier blätterst du selbst', '']; if (lern) return ['Als Nächstes', '']; const kurz = (s, ende) => { const w = s.trim().split(/\s+/); return ende ? (w.length > 6 ? '… ' : '') + w.slice(-6).join(' ') : w.slice(0, 7).join(' ') + (w.length > 7 ? ' …' : ''); };
+  if (t.text.trim() && !t.probe && motor.art === 'ende') return ['Weiter nach den Worten', `„${kurz(t.text, true)}“`]; if (n.text.trim()) return [n.probe ? 'Weiter, sobald du etwa so anfängst' : 'Weiter bei den Worten', `„${kurz(n.text)}“`];
+  if (n.klick) return ['Weiter, sobald du davon sprichst', (V.folien[n.folie].bau[n.klick - 1]?.text || '').trim().split('\n').slice(0, 2).join(', ')]; const b = [...motor.thema.b[n.folie]].sort((a, b) => b.g - a.g).slice(0, 4).map(x => x.t); return b.length ? ['Weiter, sobald es darum geht', motorWoerter(V.folien[n.folie].text + ' ' + V.folien[n.folie].titel).filter(x => b.includes(x.t)).map(x => (V.folien[n.folie].text + ' ' + V.folien[n.folie].titel).slice(x.a, x.b)).filter((x, i, a) => a.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i).slice(0, 4).join(', ')] : ['Diese Folie hat keinen Text', 'Sag „nächste Folie“ oder blättere selbst'];
+}
+
+/* ---- Stand teilen: Regie, Leinwand und Handy zeigen immer dasselbe ---- */
+const kanal = sicher(() => new BroadcastChannel('mitlesen'), null); let raum = null, gesendet = 0, spaeter;
+function sende() {
+  if (!z.d) return; const t = V && TEILE[z.i], p = { d: z.d, i: z.i, v: z.v, h: hoert(), w: V ? motor.stand : 0, n: V ? TEILE.length : fremd?.n || 0, f: t ? t.folie + 1 : 0, fn: V ? V.folien.length : fremd?.fn || 0, titel: (V ? V.titel : fremd?.titel || '').slice(0, 120) };
+  sicher(() => kanal?.postMessage(p)); raum?.presence({ lage: p }).catch(() => {}); gesendet = Date.now(); sicher(() => sessionStorage.setItem('mitlesen', JSON.stringify({ ...z, t: Date.now() })));
+}
+function sendeWort() { clearTimeout(spaeter); const d = 250 - (Date.now() - gesendet); d <= 0 ? sende() : spaeter = setTimeout(sende, d); }
+let fernHoert = 0;
+async function nimm(p) {
+  if (!p || typeof p.d !== 'string' || !Number.isInteger(p.i) || !Number.isInteger(p.v) || p.i < 0) return; if (p.h) fernHoert = Date.now();
+  const mein = V && p.d === V.id;
+  if (!mein) {
+    if (wo() === 'vorbereiten' || (V && wo() === 'regie' && p.v <= z.v)) return;
+    if (!DECKS.has(p.d) && db) { const d = await dbTu('readonly', s => s.get(p.d)); if (d) DECKS.set(d.id, d); }
+    if (DECKS.has(p.d)) { if (wo() === 'auswahl') return; nimmDeckStill(DECKS.get(p.d), p); return; }
+    if (!Number.isInteger(p.n) || !p.n || (fremd && fremd.d === p.d && p.v < z.v)) return; if (wo() === 'leinwand') { sicher(() => kanal?.postMessage({ brauche: p.d })); return; }
+    fremd = { d: p.d, i: p.i, v: p.v, n: p.n, f: p.f | 0 || (fremd?.f || 1), fn: p.fn | 0, titel: String(p.titel || 'Präsentation').slice(0, 120) }; if (!V && p.v >= z.v) z = { d: p.d, i: p.i, v: p.v }; ansicht(); return;
+  }
+  if (!TEILE[p.i]) return;
+  if (p.v > z.v || (p.v === z.v && p.i > z.i)) { lernWechsel(p.i); z = { d: p.d, i: p.i, v: p.v }; motor.geheZu(z.i); if (probe) probeAb(); zeichne(); }
+  if (p.h && !hoert() && p.v === z.v && Number.isInteger(p.w) && p.w >= 0 && p.w <= W.length) { motor.stand = p.w; if (wo() === 'regie') stelle(p.w); }
+  meldung();
+}
+function nimmDeckStill(d, p) { nimmDeck(d); z = { d: p.d, i: Math.min(p.i, TEILE.length - 1), v: p.v }; motor.geheZu(z.i); zeichne(true); meldung(); }
+if (kanal) kanal.onmessage = e => {
+  const m = e.data; if (!m) return; if (m.frage) { if (V && z.v) sende(); return; }
+  if (m.brauche) { if (V && m.brauche === V.id) sicher(() => kanal.postMessage({ deck: ohneAdr(V), lage: { ...z } })); return; }
+  if (m.deck) { if (leinwand() && !DECKS.has(m.deck.id)) { DECKS.set(m.deck.id, m.deck); nimmDeckStill(m.deck, m.lage); } return; } nimm(m);
+};
+function setze(i, vomMotor) {
+  if (!V) { if (!fremd || i < 0 || i >= fremd.n) return; z = { d: fremd.d, i, v: z.v + 1 }; fremd.i = i; fremd.v = z.v; sende(); return; }
+  if (i < 0 || i >= TEILE.length) return; lernWechsel(i); z = { d: V.id, i, v: z.v + 1 }; if (!vomMotor) { motor.geheZu(i); if (probe) probeAb(); } if (!start0 && i) start0 = Date.now(); zeichne(); sende(); meldung();
+}
+
+/* ---- Generalprobe: mitschreiben, was zu welcher Folie gesagt wird ---- */
+let lern = null;
+function probeStart() { if (probe) probeAus(); lern = { d: V, m: V.folien.map(() => []), satz: [], weg: 0 }; motor.halten = true; setze(0); start0 = 0; gehe('regie'); meldung(); if (dikt && dStand === 'idle') mikAn(); }
+function lernWechsel(i) { if (!lern || !V || !TEILE[i] || TEILE[i].folie === TEILE[z.i].folie) return; lern.m[TEILE[z.i].folie].push(...lern.satz.slice(lern.weg)); lern.weg = lern.satz.length; }
+async function probeEnde() {
+  const l = lern; if (!l) return; l.m[TEILE[z.i].folie].push(...l.satz.slice(l.weg)); lern = null; motor.halten = false; if (dStand !== 'idle') mikAus(); let n = 0;
+  l.m.forEach((w, i) => { if (w.length >= 3) { n++; l.d.folien[i].probe = { text: w.join(' '), woerter: w.length }; } }); await sichere(l.d); nimmDeck(l.d, true); gehe('vorbereiten'); zeigeVorbereitung();
+  $('vormeldung').hidden = false; $('vormeldung').textContent = n ? `Mitgeschrieben zu ${n} von ${l.d.folien.length} Folien. Falsch verstandene Wörter kannst du unten ändern, musst du aber nicht.` : 'Ich habe nichts gehört. War das Mikrofon an?';
+}
+
+/* ---- Mikrofon: Die Plattform wandelt Sprache in Text, die Seite bekommt nur die Wörter ---- */
+let dikt = null, dStand = 'idle', will = false, sprache = { language: 'de' }, fehler = '', probe = null, dGeprueft = false;
+const hoert = () => dStand === 'listening' || !!probe;
+function hoeren(text, fest) {
+  if (!V || (!text && !fest)) return; $('gehoert').textContent = 'Gehört: … ' + text.trim().split(/\s+/).slice(-7).join(' ');
+  if (lern) { lern.satz = text.trim().split(/\s+/).filter(Boolean); if (fest) { lern.m[TEILE[z.i].folie].push(...lern.satz.slice(lern.weg)); lern.satz = []; lern.weg = 0; } return; }
+  const vor = motor.stand; fest ? motor.fertig(text, performance.now()) : motor.hoere(text, performance.now()); if (motor.stand !== vor) { if (wo() === 'regie') stelle(Math.max(motor.stand, abs[z.i].von)); sendeWort(); }
+}
+function mikAn() {
+  if (!dikt || dStand !== 'idle' || !V) return; will = true; fehler = ''; if (!start0) start0 = Date.now();
+  dikt.start(sprache).catch(e => {
+    if (e.code === 'unavailable' && sprache) { sprache = undefined; fehler = 'Noch einmal auf „Mikrofon an“ tippen.'; }
+    else fehler = { no_gesture: 'Tippe auf „Mikrofon an“.', not_granted: 'Das Mikrofon ist für diese Seite gesperrt. Erlaube es über das Schloss in der Adresszeile oder im Menü „Permissions“.', dismissed: 'Die Mikrofon-Frage wurde geschlossen. Tippe noch einmal.', unavailable: 'Die Spracherkennung ist für dein Konto nicht verfügbar.', rate_limited: 'Gerade nutzt etwas anderes die Spracherkennung. Kurz warten, dann noch einmal.' }[e.code] || (e.code === 'stopped' ? '' : 'Das Mikrofon ist ausgefallen. Tippe noch einmal.');
+    will = false; meldung();
+  });
+}
+function mikAus() { will = false; dikt?.stop().catch(() => {}); meldung(); }
+const mikSchalter = () => { probe && probeAus(); dStand === 'idle' ? mikAn() : mikAus(); };
+/* Fällt das Mikrofon mitten im Vortrag aus, startet es bei der nächsten Taste oder Berührung wieder */
+function wiederAn() { if (will && dikt && dStand === 'idle') mikAn(); }
+
+function meldung() {
+  const an = hoert(), fern = !an && Date.now() - fernHoert < 4000, t = V && TEILE[z.i]; let m;
+  if (!V) m = fremd ? 'Fernbedienung' : leinwand() ? 'Öffne in der Regie eine Präsentation, dann erscheint sie hier.' : ''; else if (fehler) m = fehler;
+  else if (lern) m = dStand === 'listening' ? 'Generalprobe: Sprich und blättere selbst, ich schreibe mit.' : dikt ? 'Generalprobe: Schalte das Mikrofon an und fang an.' : 'Für die Generalprobe brauchst du ein Mikrofon. Öffne die Seite am Laptop in Chrome oder Edge.';
+  else if (t && !t.auto) m = 'Dein Skript ist zu Ende. Ab hier blätterst du selbst.'; else if (probe) m = 'Probelauf: Dein Text läuft schneller durch, mit eingebauten Hörfehlern.'; else if (dStand === 'starting') m = 'Mikrofon startet …';
+  else if (an) m = motor.halten ? 'Ich höre zu, halte aber die Folie.' : 'Ich höre zu und blättere mit.'; else if (will) m = 'Mikrofon ist ausgefallen. Drück irgendeine Taste, dann geht es weiter.'; else if (fern) m = 'Das andere Fenster hört zu.';
+  else if (!dGeprueft) m = 'Mikrofon wird geprüft …'; else m = dikt ? 'Bereit.' : window.claude ? 'Fernbedienung. Mithören geht nur am Laptop in Chrome oder Edge.' : 'Dieser Browser kann nicht mithören. Nimm Chrome, Edge oder Safari.';
+  $('meldung').textContent = $('lmeldung').textContent = m; $('leiste').classList.toggle('an', an); for (const b of [$('mik'), $('lmik')]) { b.hidden = (dGeprueft && !dikt) || !V; b.disabled = !dikt; b.textContent = dStand === 'idle' ? 'Mikrofon an' : 'Mikrofon aus'; } if (!an) $('gehoert').textContent = '';
+  $('probe').textContent = probe ? 'Probelauf beenden' : 'Probelauf'; $('probe').classList.toggle('ist', !!probe); $('probe').hidden = !!lern || !V || !W.length; $('lernen').hidden = !V || V.fest; $('lernen').textContent = lern ? 'Probe fertig' : 'Generalprobe'; $('lernen').classList.toggle('ist', !!lern);
+  for (const n of ['halt', 'anfang']) $(n).hidden = !V || !!lern; $('art').parentElement.hidden = !V || !!lern; $('zurleinwand').hidden = !V; $('halt').classList.toggle('ist', !!motor?.halten && !lern); $('halt').setAttribute('aria-pressed', !!motor?.halten);
+}
+function zeit() { const s = start0 ? Math.floor((Date.now() - start0) / 1000) : 0, rest = Math.ceil((W.length - wortStand) / 130); $('uhr').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` + (TEILE[z.i]?.auto && W.length && !lern ? `, noch etwa ${rest} Min.` : ''); }
+
+/* ---- Probelauf: spielt den Text als schlecht verstandene Sprache ein ---- */
+let pStrom = [], pSatz = [], pNr = 0;
+function probeAb() { pStrom = TEILE.slice(z.i).filter(t => t.auto).flatMap(t => t.text.split(/\s+/).filter(Boolean)); pSatz = []; motor.vergiss(); pNr = 0; }
+function probeAn() {
+  if (!TEILE[z.i].auto) setze(0); probeAb(); if (!start0) start0 = Date.now();
+  probe = setInterval(() => { if (!pStrom.length) { hoeren(pSatz.join(' '), true); probeAus(); return; } const w = pStrom.shift(); pNr++; pSatz.push(pNr % 11 === 0 ? 'hallo' : w); const satz = pSatz, voll = satz.length >= 22; if (pNr % 13 !== 0 || voll) hoeren(satz.join(' '), voll); if (voll && pSatz === satz) pSatz = []; }, 130); meldung();
+}
+function probeAus() { clearInterval(probe); probe = null; motor?.vergiss(); meldung(); sende(); }
+
+/* ---- Bedienung ---- */
+const vor = () => setze(z.i + 1), zurueck = () => setze(z.i - 1);
+function vollbild() { document.fullscreenElement ? document.exitFullscreen() : $('leinwand').requestFullscreen?.().catch(() => { $('lmeldung').textContent = 'Vollbild geht hier nicht. Drück F11.'; }); }
+function halten() { if (lern || !motor) return; motor.halten = !motor.halten; if (!motor.halten) motor.pruefe(); meldung(); }
+$('vor').onclick = vor; $('rueck').onclick = zurueck; $('mik').onclick = $('lmik').onclick = mikSchalter; $('halt').onclick = halten; $('lernen').onclick = () => lern ? probeEnde() : probeStart();
+$('probe').onclick = () => { if (!V) return; if (dStand !== 'idle') mikAus(); probe ? probeAus() : probeAn(); }; $('anfang').onclick = () => { start0 = 0; setze(0); zeichne(true); };
+$('zurueckliste').onclick = () => { if (lern) { lern = null; motor.halten = false; } if (probe) probeAus(); if (dStand !== 'idle') mikAus(); gehe('auswahl'); };
+$('art').onchange = e => { motor.art = e.target.value; sicher(() => localStorage.setItem('mitlesen-art', motor.art)); zeichne(); }; $('voll').onclick = vollbild; $('zurregie').onclick = () => gehe(V || fremd ? 'regie' : 'auswahl');
+if (window.claude?.use) $('zurleinwand').href = SEITE + '#leinwand'; else { $('zurleinwand').href = '#leinwand'; }
+addEventListener('hashchange', ansicht); addEventListener('click', e => { const b = e.target.closest?.('button'); if (b && e.detail && !$('regie').hidden) b.blur(); }); addEventListener('pointerdown', wiederAn, true);
+addEventListener('keydown', e => {
+  if (!['regie', 'leinwand'].includes(wo()) || e.ctrlKey || e.metaKey || e.altKey || /^(SELECT|TEXTAREA|INPUT)$/.test(e.target.tagName)) return; const k = e.key; if ((k === ' ' || k === 'Enter') && e.target.closest?.('button,a')) return; wiederAn();
+  if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(k)) vor(); else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)) zurueck(); else if (/^m$/i.test(k)) mikSchalter(); else if (/^h$/i.test(k)) halten(); else if (/^f$/i.test(k) && leinwand()) vollbild(); else return; e.preventDefault();
+});
+let ruhe; const wach = () => { $('leinwand').classList.remove('still'); clearTimeout(ruhe); ruhe = setTimeout(() => V && $('leinwand').classList.add('still'), 2500); }; $('leinwand').addEventListener('pointermove', wach); $('leinwand').addEventListener('pointerdown', wach); wach();
+
+(async () => {
+  await dbAuf; for (const d of await dbTu('readonly', s => s.getAll()) || []) DECKS.set(d.id, d);
+  const alt = sicher(() => JSON.parse(sessionStorage.getItem('mitlesen')), null); if (alt && Date.now() - alt.t < 3 * 36e5 && DECKS.has(alt.d) && wo() !== 'auswahl') { nimmDeck(DECKS.get(alt.d)); if (TEILE[alt.i]) { z = { d: alt.d, i: alt.i, v: alt.v | 0 }; motor.geheZu(z.i); } }
+  if (V) $('art').value = motor.art; else $('art').value = sicher(() => localStorage.getItem('mitlesen-art'), '') === 'beginn' ? 'beginn' : 'ende'; ansicht(); sicher(() => kanal?.postMessage({ frage: 1 })); document.fonts?.ready.then(() => V && zeichne(true));
+  setInterval(() => { if (V && !lern) motor.takt(performance.now()); if (V) zeit(); if (!hoert() && fernHoert && Date.now() - fernHoert > 4000) { fernHoert = 0; meldung(); } }, 250); setInterval(() => { if (hoert()) sende(); }, 2000);
+})();
+(async () => {
+  const c = window.claude; if (!c?.use) { dikt = browserDiktat(); dGeprueft = true; diktatAn(); return; }
+  c.use('room').then(r => { if (!r) return; raum = r; if (V && z.v) sende(); r.onPeers(ch => { for (const p of ch.peers) if (p.isMe && !p.sameTab) nimm(p.presence?.lage); }, () => { raum = null; }); }).catch(() => {});
+  dikt = await c.use('dictation').catch(() => null); dGeprueft = true; diktatAn();
+})();
+function diktatAn() {
+  if (dikt) { dikt.onPartial(e => hoeren(e.text, false)); dikt.onFinal(e => hoeren(e.text, true)); dikt.onState(({ state, reason }) => { dStand = state; if (state === 'idle') { if (['stopped', 'viewer_stopped', 'not_granted', 'unavailable'].includes(reason)) will = false; sende(); } if (state === 'listening') sicher(() => navigator.wakeLock?.request('screen').catch(() => {})); meldung(); }); }
+  meldung();
+}
+}
