@@ -1,12 +1,12 @@
 /* Liest den Web-Export aus Claude Slides („Web page (.html)“): Folien, Notizen und jede Animation */
 (function (g) {
-  const TAGS = new Set('section div p span b strong i em u s small sub sup br hr h1 h2 h3 h4 h5 h6 ul ol li blockquote img figure figcaption table colgroup col thead tbody tfoot tr td th svg g path rect circle ellipse line polyline polygon text tspan defs lineargradient radialgradient stop clippath mask use'.split(' '));
-  const ATTR = /^(style|class|id|dir|lang|role|alt|width|height|colspan|rowspan|span|viewbox|preserveaspectratio|d|fill|fill-rule|clip-rule|fill-opacity|stroke|stroke-width|stroke-linecap|stroke-linejoin|stroke-dasharray|stroke-opacity|opacity|transform|x|y|x1|x2|y1|y2|cx|cy|r|rx|ry|points|offset|stop-color|stop-opacity|gradientunits|gradienttransform|clip-path|mask|text-anchor|font-size|font-weight|font-family|vector-effect|aria-label|aria-hidden|data-s|data-p|data-frame-id)$/i;
+  const TAGS = new Set('section div p span b strong i em u s small sub sup br hr h1 h2 h3 h4 h5 h6 ul ol li blockquote img figure figcaption table colgroup col thead tbody tfoot tr td th svg g path rect circle ellipse line polyline polygon text tspan defs lineargradient radialgradient stop clippath mask use video'.split(' '));
+  const ATTR = /^(style|class|id|dir|lang|role|alt|width|height|colspan|rowspan|span|viewbox|preserveaspectratio|d|fill|fill-rule|clip-rule|fill-opacity|stroke|stroke-width|stroke-linecap|stroke-linejoin|stroke-dasharray|stroke-opacity|opacity|transform|x|y|x1|x2|y1|y2|cx|cy|r|rx|ry|points|offset|stop-color|stop-opacity|gradientunits|gradienttransform|clip-path|mask|text-anchor|font-size|font-weight|font-family|vector-effect|aria-label|aria-hidden|data-[spngbftrclz]|data-frame-id|playsinline|preload|loop|muted|stroke-linejoin)$/i;
   /* Dateien kommen von außen: nur bekannte Elemente und Eigenschaften übernehmen, nichts Ausführbares, nichts Nachgeladenes */
   function saeubern(e) {
     for (const k of [...e.childNodes]) { if (k.nodeType === 3) continue; if (k.nodeType !== 1 || !TAGS.has(k.localName.toLowerCase())) { k.remove(); continue; } saeubern(k); }
     for (const a of [...e.attributes]) {
-      const n = a.name.toLowerCase(); if (n === 'src' && e.localName === 'img') { if (!/^bild:\d+$/.test(a.value)) e.removeAttribute(a.name); continue; } if (n === 'href' || n === 'xlink:href') { if (!/^#[\w-]+$/.test(a.value)) e.removeAttribute(a.name); continue; }
+      const n = a.name.toLowerCase(); if (n === 'src' && /^(img|video)$/.test(e.localName)) { if (!/^bild:\d+$/.test(a.value)) e.removeAttribute(a.name); continue; } if (n === 'href' || n === 'xlink:href') { if (!/^#[\w-]+$/.test(a.value)) e.removeAttribute(a.name); continue; }
       if (!ATTR.test(n)) { e.removeAttribute(a.name); continue; } if (/url\(/i.test(a.value)) { const w = a.value.replace(/url\(\s*(['"]?)(?!bild:\d|#)[^)]*\)/gi, 'none'); e.setAttribute(a.name, w); } if (/expression\(|javascript:/i.test(a.value)) e.removeAttribute(a.name);
     }
     return e;

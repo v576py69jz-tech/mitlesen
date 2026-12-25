@@ -21,12 +21,12 @@ Von Hand blättern geht jederzeit: Pfeiltasten, Leertaste oder Presenter. `M` sc
 | Quelle | Weg | Notizen | Animationen |
 | --- | --- | --- | --- |
 | Claude Slides | Export, „Web page (.html)“, „Include speaker notes“ anlassen | ja | ja |
-| PowerPoint | `.pptx` direkt | ja | Einblenden und Ausblenden per Klick |
-| Google Slides | Link einfügen, als PowerPoint laden | ja | Einblenden und Ausblenden per Klick |
+| PowerPoint | `.pptx` direkt | ja | ja, dazu Übergänge, Morphen und Videos |
+| Google Slides | Link einfügen, als PowerPoint laden | ja | wie PowerPoint |
 | Keynote | Exportieren, PowerPoint | ja | was Keynote mitgibt |
 | PDF | direkt | nein | nein |
 
-PowerPoint-Folien werden nachgezeichnet. Diagramme und SmartArt fehlen dabei. Wer die Präsentation zusätzlich als PDF dazulegt, bekommt für alle Folien ohne Animation das genaue Bild.
+PowerPoint-Folien werden nachgezeichnet, mit Formen, Tabellen, SmartArt und den üblichen Diagrammen. Animationen werden aus PowerPoints eigenen Bewegungsdaten berechnet: Eingang, Ausgang, Hervorhebung, Pfade, Wiederholungen, Buchstabe für Buchstabe, Start ohne Klick. Manche 3D-Übergänge erscheinen als Überblendung, EMF-Bilder und seltene Diagrammarten fehlen. Was bei einer Datei anders ist, steht nach dem Einlesen oben. Wer die Präsentation zusätzlich als PDF dazulegt, bekommt für alle Folien ohne Animation das genaue Bild.
 
 ## Woran es erkennt, dass es blättern muss
 
@@ -42,7 +42,7 @@ Präsentationen, Skripte und Mitschriften bleiben im Browser. Die Spracherkennun
 
 ## Aufbau
 
-`motor.js` folgt dem Wortlaut, `thema.js` erkennt Themen, `mitleser.js` verbindet beides. `einlesen.js`, `claude-slides.js`, `pptx.js` und `skript.js` lesen Dateien. `hoerer.js` ist die Spracherkennung, `app.js` die Oberfläche. Test: `node tests/test.js`
+`motor.js` folgt dem Wortlaut, `thema.js` erkennt Themen, `mitleser.js` verbindet beides. `einlesen.js`, `claude-slides.js`, `pptx.js` und `skript.js` lesen Dateien. `pptx-formen.js` zeichnet Formen und Diagramme, `pptx-bewegung.js` liest PowerPoints Zeitleiste, `spielen.js` spielt Animationen und Übergänge ab. `hoerer.js` ist die Spracherkennung, `app.js` die Oberfläche. Test: `node tests/test.js`
 
 In `fremd/` liegen [PDF.js](https://github.com/mozilla/pdf.js) (Apache 2.0) und [JSZip](https://github.com/Stuk/jszip) (MIT).
 

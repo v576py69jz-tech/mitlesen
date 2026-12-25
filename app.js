@@ -28,29 +28,22 @@ let V = null, TEILE = [], motor = null, z = { d: '', i: 0, v: 0 }, start0 = 0, w
 /* Eine Bühne zeigt eine Folie, abgeschirmt vom Rest der Seite */
 class Buehne {
   constructor(el, ruhig) {
-    const s = el.shadowRoot || el.attachShadow({ mode: 'open' }); this.st = neu('style'); this.f = neu('div', { className: 'flaeche' + (ruhig ? ' ruhig' : '') }); s.replaceChildren(this.st, this.f); this.ruhig = ruhig; this.leer();
+    const s = el.shadowRoot || el.attachShadow({ mode: 'open' }); this.st = neu('style'); this.f = neu('div', { className: 'flaeche' + (ruhig ? ' ruhig' : '') }); s.replaceChildren(this.st, this.f); this.ruhig = ruhig; this.stumm = el.id !== 'gross'; this.leer();
     const mass = () => { const k = el.clientWidth / 1920; if (k) this.f.style.transform = `scale(${k})`; }; this.ro = new ResizeObserver(mass); this.ro.observe(el); mass();
   }
-  leer() { this.d = null; this.nr = -1; this.f.replaceChildren(); }
+  leer() { stoppeFilme(this.f); this.d = null; this.nr = -1; this.f.replaceChildren(); }
   zeige(d, nr, klick) {
     if (!d || !d.folien[nr]) return this.leer();
     if (this.d !== d) { this.leer(); this.d = d; this.st.textContent = GRUND + (d.css || ''); }
     if (this.nr !== nr) {
       const adr = bildAdr(d), alt = [...this.f.children], h = neu('div'); h.append(...new DOMParser().parseFromString(d.folien[nr].html, 'text/html').body.children); const g_saeubere = x => { saeubern(x); for (const e of x.querySelectorAll('[src^="bild:"]')) e.setAttribute('src', adr[+e.getAttribute('src').slice(5)] || ''); for (const e of x.querySelectorAll('[style*="bild:"]')) e.setAttribute('style', e.getAttribute('style').replace(/bild:(\d+)/g, (_, n) => adr[+n] || '')); };
-      g_saeubere(h); const s = h.firstElementChild; if (!this.ruhig && alt.length) s.classList.add('blende'); this.f.append(s); this.nr = nr; this.s = s; this.k = -1;
-      this.ruhig ? alt.forEach(a => a.remove()) : setTimeout(() => alt.forEach(a => a.remove()), 400);
+      g_saeubere(h); const s = h.firstElementChild, w = d.folien[nr].wechsel, vorher = alt[alt.length - 1], weiter = !this.ruhig && w && vorher && nr === this.nr + 1; if (this.uhren) { this.uhren.forEach(q => clearTimeout(q.uhr)); this.uhren.clear(); } if (!this.ruhig) for (const v of s.querySelectorAll('video')) v.preload = 'auto';
+      if (!this.ruhig && alt.length && !w) s.classList.add('blende'); this.f.append(s); this.nr = nr; this.s = s; this.k = -1; this.vor = 0;
+      if (weiter) { alt.slice(0, -1).forEach(a => a.remove()); this.vor = spieleWechsel(vorher, s, w); } else { alt.forEach(stoppeFilme); this.ruhig || w ? alt.forEach(a => a.remove()) : setTimeout(() => alt.forEach(a => a.remove()), 400); }
     }
-    this.stufe(d.folien[nr], klick);
+    spieleStufe(this, d.folien[nr], klick);
   }
 }
-/* Animationen einer Folie auf Klick-Stand k bringen: ein Schritt vorwärts bewegt sich, alles andere springt */
-Buehne.prototype.stufe = function (f, k) {
-  const bau = f.bau || [], alt = this.k, sanft = !this.ruhig && !matchMedia('(prefers-reduced-motion:reduce)').matches, el = x => this.s.querySelector(x.wahl || `[data-frame-id="${CSS.escape(x.id)}"]`), spiel = x => { const e = el(x); if (e) try { e.animate(x.kf, x.opt); } catch {} }; if (alt === k) return; this.k = k;
-  if (alt !== k - 1 || alt < 0) this.s.getAnimations?.({ subtree: true }).forEach(a => a instanceof CSSAnimation || a.cancel());
-  const da = new Map(); bau.forEach((b, n) => { for (const x of b.rein) { const e = el(x); if (e && !da.has(e)) da.set(e, false); if (e && n < k) da.set(e, true); } for (const x of b.raus) { const e = el(x); if (e && !da.has(e)) da.set(e, true); if (e && n < k) da.set(e, false); } });
-  const geht = new Set(); if (sanft && alt === k - 1 && alt >= 0) { bau[k - 1].rein.forEach(spiel); for (const x of bau[k - 1].raus) { const e = el(x); if (e) { geht.add(e); spiel(x); setTimeout(() => this.k >= k && !da.get(e) && e.classList.add('unsichtbar'), (x.opt.duration || 0) + (x.opt.delay || 0)); } } }
-  if (sanft && alt < 0 && k === 0) (f.ankunft || []).forEach(spiel); da.forEach((an, e) => { if (!geht.has(e)) e.classList.toggle('unsichtbar', !an); });
-};
 const B = {}; const buehne = (id, ruhig) => B[id] || (B[id] = new Buehne($(id), ruhig));
 
 /* ---- Ansichten ---- */
@@ -70,7 +63,7 @@ function zustand(d) {
   return { n, s, p, da, bereit: da >= n * 0.7, kurz: da < n * 0.4 ? 'ohne Skript' : d.folien.filter(f => f.teile.some(t => istStich(t))).length > n * 0.4 ? 'mit Stichpunkten' : p > s ? 'geprobt' : 'mit Skript', text: da === 0 ? 'Ohne Skript' : da < n * 0.7 ? `${da} von ${n} Folien haben Text` : p > s ? 'Geprobt, bereit' : 'Mit Skript, bereit' };
 }
 function zeigeListe() {
-  const l = $('liste'), alle = [...DECKS.values()].sort((a, b) => b.t - a.t), auf = d => { nimmDeck(d); gehe('vorbereiten'); }, bild = (d, o = {}) => { schriften(d); const f = neu('div', { className: 'folie' }), b = neu('button', { ariaLabel: `„${d.titel}“ öffnen`, onclick: () => auf(d), ...o }, f); requestAnimationFrame(() => new Buehne(f, true).zeige(d, 0, 9)); return b; };
+  const l = $('liste'), alle = [...DECKS.values()].sort((a, b) => b.t - a.t), auf = d => { nimmDeck(d); gehe('vorbereiten'); }, bild = (d, o = {}) => { schriften(d); const f = neu('div', { className: 'folie' }), b = neu('button', { ariaLabel: `„${d.titel}“ öffnen`, onclick: () => auf(d), ...o }, f); requestAnimationFrame(() => new Buehne(f, true).zeige(d, 0, 999)); return b; };
   $('ablage').hidden = alle.length > 0; $('neuedatei').textContent = alle.length ? 'Neue Präsentation' : 'Datei wählen'; l.replaceChildren(); if (alle.length) {
     l.append(neu('h1', { id: 'schriftzug' }, schreibe('Freihand')), neu('div', { id: 'weitere' }, ...alle.map(d => { const b = bild(d); b.append(neu('b', { textContent: d.titel }), neu('small', { textContent: `${d.folien.length} Folien, ${zustand(d).kurz}` })); return b; })));
   }
@@ -81,7 +74,7 @@ async function nimmDateien(fl, zuDeck) {
   const dateien = [...fl]; if (!dateien.length || laedt) return; laedt = true; const m = $(zuDeck ? 'vormeldung' : 'auswahlmeldung'); const sagen = t => { m.hidden = !t; m.textContent = t; };
   try {
     const { deck, hinweise } = await einlesen(dateien, zuDeck, sagen); await sichere(deck); if (deck.adr) delete deck.adr; nimmDeck(deck, true); sagen('');
-    if (wo() !== 'vorbereiten') gehe('vorbereiten'); else zeigeVorbereitung(); $('vormeldung').hidden = !hinweise.length; $('vormeldung').textContent = hinweise.join('\n'); $('vorbereiten').scrollTop = 0;
+    if (wo() !== 'vorbereiten') { gehe('vorbereiten'); await new Promise(r => setTimeout(r, 80)); } else zeigeVorbereitung(); $('vormeldung').hidden = !hinweise.length; $('vormeldung').textContent = hinweise.join('\n'); $('vorbereiten').scrollTop = 0;
   } catch (e) { sagen(e?.text || 'Diese Datei konnte ich nicht lesen. Exportiere die Präsentation als PDF und versuch es noch einmal.'); if (!e?.text) console.error(e); }
   laedt = false;
 }
@@ -149,7 +142,7 @@ function zeigeVorbereitung() {
   const l = $('folienliste'); l.replaceChildren();
   d.folien.forEach((f, n) => {
     const bild = neu('div', { className: 'folie' }), r = neu('div'); l.append(neu('div', { className: 'zeile' }, bild, r)); const id = 'text' + n, ausProbe = !f.teile.join('').trim() && f.probe;
-    const sicht = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { sicht.disconnect(); new Buehne(bild, true).zeige(d, n, 9); } }, { root: $('vorbereiten'), rootMargin: '600px' }); sicht.observe(bild);
+    const sicht = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { sicht.disconnect(); new Buehne(bild, true).zeige(d, n, 999); } }, { root: $('vorbereiten'), rootMargin: '600px' }); sicht.observe(bild);
     if (d.fest) { r.append(neu('label', { textContent: `Folie ${n + 1}` + (f.auto === false ? ', blätterst du selbst' : '') }), neu('p', { textContent: f.teile.join('\n') })); return; }
     const ta = neu('textarea', { id, value: ausProbe ? f.probe.text : f.teile.join('\n[Klick]\n').replace(/^(\s*\[Klick\]\s*)+$/, ''), placeholder: 'Was sagst du hier? Stichpunkte reichen.' });
     ta.onchange = async () => { const w = ta.value.trim(); if (ausProbe) f.probe = w ? { text: w, woerter: w.split(/\s+/).length } : null; else { f.teile = aufKlicks(w, f); f.von = w ? 'von dir' : ''; } await sichere(d); const i = z.i; nimmDeck(d, true); z.i = i; const o = $('vorbereiten').scrollTop; const aktiv = document.activeElement?.id; zeigeVorbereitung(); $('vorbereiten').scrollTop = o; if (aktiv) $(aktiv)?.focus(); };
