@@ -1,5 +1,6 @@
 {
 const SEITE = '';
+const alsApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const $ = id => document.getElementById(id), sicher = (f, x) => { try { return f(); } catch { return x; } };
 const neu = (n, o = {}, ...k) => { const e = Object.assign(document.createElement(n), o); e.append(...k); return e; };
 const GRUND = `*{margin:0}section{width:1920px;height:1080px;position:absolute;left:0;top:0;overflow:hidden;box-sizing:border-box;isolation:isolate}
@@ -204,7 +205,7 @@ function mikAn() {
   if (!dikt || dStand !== 'idle' || !V) return; will = true; fehler = ''; if (!start0) start0 = Date.now();
   dikt.start(sprache).catch(e => {
     if (e.code === 'unavailable' && sprache) { sprache = undefined; fehler = 'Noch einmal auf „Mikrofon an“ tippen.'; }
-    else fehler = { no_gesture: 'Tippe auf „Mikrofon an“.', not_granted: 'Das Mikrofon ist für diese Seite gesperrt. Erlaube es über das Schloss in der Adresszeile oder im Menü „Permissions“.', dismissed: 'Die Mikrofon-Frage wurde geschlossen. Tippe noch einmal.', unavailable: 'Die Spracherkennung ist für dein Konto nicht verfügbar.', rate_limited: 'Gerade nutzt etwas anderes die Spracherkennung. Kurz warten, dann noch einmal.' }[e.code] || (e.code === 'stopped' ? '' : 'Das Mikrofon ist ausgefallen. Tippe noch einmal.');
+    else fehler = { no_gesture: 'Tippe auf „Mikrofon an“.', not_granted: alsApp ? 'Vom Home-Bildschirm aus gibt es hier kein Mikrofon. Öffne die Seite in Safari oder Chrome.' : 'Das Mikrofon ist für diese Seite gesperrt. Erlaube es über das Schloss in der Adresszeile oder im Menü „Permissions“.', dismissed: 'Die Mikrofon-Frage wurde geschlossen. Tippe noch einmal.', unavailable: 'Die Spracherkennung ist für dein Konto nicht verfügbar.', rate_limited: 'Gerade nutzt etwas anderes die Spracherkennung. Kurz warten, dann noch einmal.' }[e.code] || (e.code === 'stopped' ? '' : 'Das Mikrofon ist ausgefallen. Tippe noch einmal.');
     will = false; meldung();
   });
 }
@@ -217,7 +218,7 @@ function meldung() {
   const an = hoert(), fern = !an && Date.now() - fernHoert < 4000, t = V && TEILE[z.i]; let m;
   if (!V) m = fremd ? 'Fernbedienung' : leinwand() ? 'Öffne in der Regie eine Präsentation, dann erscheint sie hier.' : ''; else if (fehler) m = fehler;
   else if (lern) m = dStand === 'listening' ? 'Generalprobe: Sprich und blättere selbst, ich schreibe mit.' : dikt ? 'Generalprobe: Schalte das Mikrofon an und fang an.' : 'Für die Generalprobe brauchst du ein Mikrofon. Öffne die Seite am Laptop in Chrome oder Edge.';
-  else if (t && !t.auto) m = 'Dein Skript ist zu Ende. Ab hier blätterst du selbst.'; else if (probe) m = 'Probelauf: Dein Text läuft schneller durch, mit eingebauten Hörfehlern.'; else if (dStand === 'starting') m = 'Mikrofon startet …';
+  else if (t && !t.auto) m = 'Dein Skript ist zu Ende. Ab hier blätterst du selbst.'; else if (probe) m = 'Probelauf: Dein Text läuft schneller durch, mit eingebauten Hörfehlern.'; else if (dStand === 'starting') m = alsApp ? 'Mikrofon startet … Passiert nichts, öffne die Seite in Safari oder Chrome.' : 'Mikrofon startet …';
   else if (an) m = motor.halten ? 'Ich höre zu, halte aber die Folie.' : 'Ich höre zu und blättere mit.'; else if (will) m = 'Mikrofon ist ausgefallen. Drück irgendeine Taste, dann geht es weiter.'; else if (fern) m = 'Das andere Fenster hört zu.';
   else if (!dGeprueft) m = 'Mikrofon wird geprüft …'; else m = dikt ? 'Bereit.' : window.claude ? 'Fernbedienung. Mithören geht nur am Laptop in Chrome oder Edge.' : 'Dieser Browser kann nicht mithören. Nimm Chrome, Edge oder Safari.';
   $('meldung').textContent = $('lmeldung').textContent = m; $('leiste').classList.toggle('an', an); for (const b of [$('mik'), $('lmik')]) { b.hidden = (dGeprueft && !dikt) || !V; b.disabled = !dikt; b.textContent = dStand === 'idle' ? 'Mikrofon an' : 'Mikrofon aus'; } if (!an) $('gehoert').textContent = '';
@@ -243,7 +244,7 @@ $('vor').onclick = vor; $('rueck').onclick = zurueck; $('mik').onclick = $('lmik
 $('probe').onclick = () => { if (!V) return; if (dStand !== 'idle') mikAus(); probe ? probeAus() : probeAn(); }; $('anfang').onclick = () => { start0 = 0; setze(0); zeichne(true); };
 $('zurueckliste').onclick = () => { if (lern) { lern = null; motor.halten = false; } if (probe) probeAus(); if (dStand !== 'idle') mikAus(); gehe('auswahl'); };
 $('art').onchange = e => { motor.art = e.target.value; sicher(() => localStorage.setItem('mitlesen-art', motor.art)); zeichne(); }; $('voll').onclick = vollbild; $('zurregie').onclick = () => gehe(V || fremd ? 'regie' : 'auswahl');
-if (window.claude?.use) $('zurleinwand').href = SEITE + '#leinwand'; else { $('zurleinwand').href = '#leinwand'; }
+if (window.claude?.use) $('zurleinwand').href = SEITE + '#leinwand'; else { $('zurleinwand').href = '#leinwand'; if (alsApp) $('zurleinwand').removeAttribute('target'); }
 addEventListener('hashchange', ansicht); addEventListener('click', e => { const b = e.target.closest?.('button'); if (b && e.detail && !$('regie').hidden) b.blur(); }); addEventListener('pointerdown', wiederAn, true);
 addEventListener('keydown', e => {
   if (!['regie', 'leinwand'].includes(wo()) || e.ctrlKey || e.metaKey || e.altKey || /^(SELECT|TEXTAREA|INPUT)$/.test(e.target.tagName)) return; const k = e.key; if ((k === ' ' || k === 'Enter') && e.target.closest?.('button,a')) return; wiederAn();
