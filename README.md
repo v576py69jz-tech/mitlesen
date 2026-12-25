@@ -53,3 +53,13 @@ Statt eines Skripts gehen auch Stichpunkte: ein Punkt pro Zeile, dazwischen je F
 Die Auslöser sucht sie selbst aus Folie, Notizen und Stichpunkten. In der Vorbereitung lassen sich eigene ergänzen. In den Notizen einer Präsentation geht das auch mit `[Stichworte: Wort, anderes Wort]`.
 
 Text und Auslöser stehen nur in der Regie. Die Leinwand zeigt nur die Folie.
+
+## iPad
+
+In Safari öffnen und die Diktierfunktion einschalten (Einstellungen, Allgemein, Tastatur). Spiegelt der Beamer das iPad, beim Vortragen „Leinwand“ und dann „Nur die Folie“ wählen: Das Mikrofon hört weiter zu, wischen blättert von Hand.
+
+## Farbe, Einführung, Sichern
+
+Auf der Startseite lässt sich eine von sechs Farbwelten wählen, Standard ist Anthrazit & Kupfer. Die Einführung erscheint beim ersten Öffnen und liegt danach unter „So geht es“. Die Handschrift darin ist fest gezeichnet, eine Schriftdatei liegt hier nicht.
+
+„Als Datei sichern“ legt eine Präsentation mit Text und Stichworten in eine Datei. Auf einem anderen Gerät legt man sie einfach auf der Startseite rein.

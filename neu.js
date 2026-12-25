@@ -1,7 +1,7 @@
 /* Holt eine neue Fassung von selbst, auch wenn der Browser noch die alte gespeichert hat.
    Nur beim Öffnen und auf der Startseite, nie mitten im Vortrag. */
 (function () {
-  const hier = document.getElementById('stand')?.dataset.stand, start = () => ['', '#auswahl'].includes(location.hash); if (!hier) return;
+  const hier = document.getElementById('stand')?.dataset.stand, start = () => ['', '#auswahl', '#einstieg'].includes(location.hash); if (!hier) return;
   async function pruefe(beimOeffnen) {
     try {
       const t0 = Date.now(), a = await fetch('stand.txt?' + t0, { cache: 'no-store' }); if (!a.ok) return; const da = (await a.text()).trim();

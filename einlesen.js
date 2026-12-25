@@ -31,9 +31,21 @@
   /* Anmerkungen in eckigen Klammern sind für dich, nicht zum Vorlesen. [Klick] bleibt als Marke stehen. */
   function trennen(t) { const hinweis = [], worte = []; const rede = t.replace(/\[(?:stichworte?|stichwörter|schlagworte?|auslöser)\s*:\s*([^\]]+)\]/gi, (m, x) => (worte.push(...x.split(/[,;\n]/).map(s => s.trim()).filter(Boolean)), '')).replace(/\[([^\]]{3,})\]/g, (m, x) => /^(klick|click)/i.test(x) ? m : (hinweis.push(x), '')).replace(/^(?:Falls jemand (?:nach)?fragt|Nur falls)[^\n]*$/gim, m => (hinweis.push(m), '')); return { rede: rede.replace(/\n{2,}/g, '\n').trim(), hinweis, worte }; }
 
+  /* Gesicherte Datei wieder öffnen. Sie kann von jemand anderem kommen, deshalb wird nur Bekanntes übernommen. */
+  async function gesichert(d) {
+    const nein = { text: `„${d.name}“ ist keine gesicherte Präsentation oder beschädigt.` }; let q; try { q = JSON.parse(await d.text()); } catch { throw nein; }
+    const x = q?.art === 'mitlesen' && q.deck; if (!x || !Array.isArray(x.folien) || !x.folien.length) throw nein;
+    const s = (t, n = 2e5) => typeof t === 'string' ? t.slice(0, n) : '', liste = (a, f) => Array.isArray(a) ? a.map(f) : [], bilder = [];
+    for (const b of liste(x.bilder, String)) { const m = b.match(/^data:(image\/[\w.+-]+);base64,/); try { bilder.push(new Blob([Uint8Array.from(atob(b.slice(m[0].length)), c => c.charCodeAt(0))], { type: m[1] })); } catch { bilder.push(new Blob([])); } }
+    const bewegt = a => liste(a, b => ({ ...(b.wahl == null ? { id: String(b.id) } : { wahl: String(b.wahl) }), kf: b.kf, opt: b.opt }));
+    const deck = { id: 'p' + Date.now().toString(36), titel: s(x.titel, 200) || 'Präsentation', css: s(x.css, 2e6).replace(/@import[^;]*;?/gi, '').replace(/url\(\s*(['"]?)(?!data:)[^)]*\)/gi, 'none'), bilder, links: liste(x.links, String).filter(u => u.startsWith('https://fonts.googleapis.com/')), schriften: liste(x.schriften, f => ({ name: s(f.name, 99), weight: s(String(f.weight ?? ''), 20), style: s(f.style, 20), daten: s(f.daten, 5e6) })).filter(f => /^data:[\w/+.-]+;base64,[A-Za-z0-9+/=]*$/.test(f.daten)), t: Date.now(),
+      folien: x.folien.map(f => { const bau = liste(f.bau, b => ({ rein: bewegt(b.rein), raus: bewegt(b.raus), text: s(b.text) })), teile = liste(f.teile, t => s(t)); while (teile.length < bau.length + 1) teile.push(''); return { html: s(f.html, 5e6), titel: s(f.titel, 2000), text: s(f.text), bau, teile: teile.slice(0, bau.length + 1), ankunft: bewegt(f.ankunft), von: s(f.von, 40), hinweis: liste(f.hinweis, h => s(h)), worte: liste(f.worte, w => s(w, 80)), auto: f.auto !== false, probe: f.probe?.text ? { text: s(f.probe.text), woerter: +f.probe.woerter || 1 } : null }; }) };
+    return { deck, hinweise: ['Geöffnet mit Text, Stichworten und Generalprobe.'] };
+  }
   /* deck: vorhandene Präsentation, zu der etwas dazukommt, oder null */
   async function einlesen(dateien, deck, sagen) {
     let gemischt = false, pdfF = null, ppt = null, cl = null, skript = '', name = ''; const hin = [], hoch = [];
+    for (const d of dateien) if (/\.mitlesen(\.json)?$/i.test(d.name)) return gesichert(d);
     for (const d of dateien) {
       const e = d.name.split('.').pop().toLowerCase(); sagen(`Lese „${d.name}“ …`);
       if (['pptx', 'potx', 'ppsx', 'pptm', 'docx'].includes(e) && !g.JSZip) await skriptLaden(adresse('fremd/zip.js'));

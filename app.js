@@ -54,12 +54,12 @@ Buehne.prototype.stufe = function (f, k) {
 const B = {}; const buehne = (id, ruhig) => B[id] || (B[id] = new Buehne($(id), ruhig));
 
 /* ---- Ansichten ---- */
-const ANSICHTEN = ['auswahl', 'vorbereiten', 'regie', 'leinwand'];
+const ANSICHTEN = ['auswahl', 'einstieg', 'vorbereiten', 'regie', 'leinwand'];
 const wo = () => { const h = location.hash.slice(1); return ANSICHTEN.includes(h) ? h : 'auswahl'; }, leinwand = () => wo() === 'leinwand';
 function ansicht() {
   let a = wo(); if (a === 'vorbereiten' && !V) a = 'auswahl'; if (a === 'regie' && !V && !fremd) a = 'auswahl';
   for (const n of ANSICHTEN) $(n).hidden = n !== a;
-  if (a === 'auswahl') zeigeListe(); if (a === 'vorbereiten') zeigeVorbereitung(); if (a === 'regie' || a === 'leinwand') zeichne(true); meldung();
+  if (a !== 'einstieg') uebungAus(); if (a === 'einstieg') zeigeSchritt(); zu(); if (a === 'auswahl') { zeigeFarben('farbwahl'); zeigeListe(); } if (a === 'vorbereiten') zeigeVorbereitung(); if (a === 'regie' || a === 'leinwand') zeichne(true); meldung();
 }
 const gehe = h => { if (location.hash === '#' + h) ansicht(); else location.hash = h; };
 
@@ -94,6 +94,45 @@ addEventListener('dragover', e => { e.preventDefault(); $('ablage').classList.ad
 addEventListener('drop', e => { e.preventDefault(); $('ablage').classList.remove('drauf'); if (['auswahl', 'vorbereiten'].includes(wo())) nimmDateien(e.dataTransfer.files, wo() === 'vorbereiten' && V && !V.fest ? V : null); });
 $('fern').onclick = () => { V = null; motor = null; z = { d: fremd.d, i: fremd.i, v: fremd.v }; gehe('regie'); };
 
+/* ---- Farbe der App ---- */
+const STIMMUNG = { anthrazit: 'zurückhaltend', loden: 'klassisch, ruhig', marine: 'sachlich', bordeaux: 'warm', petrol: 'frisch', espresso: 'persönlich' };
+function zeigeFarben(id) {
+  $(id).replaceChildren(...Object.entries(FARBEN).map(([k, f]) => { const i = neu('i'); i.style.background = f[2]; i.style.setProperty('--a', f[5]); const b = neu('button', { onclick: () => { setzeFarbe(k, true); zeigeFarben(id); [...$(id).children][Object.keys(FARBEN).indexOf(k)].focus(); } }, i, neu('span', {}, f[0], neu('small', { textContent: k === farbeJetzt ? 'ausgewählt' : STIMMUNG[k] }))); b.setAttribute('aria-pressed', String(k === farbeJetzt)); return b; }));
+}
+
+/* ---- Sichern: eine Datei mit Folien, Text, Stichworten und Generalprobe ---- */
+const alsText = b => new Promise((ja, nein) => { const r = new FileReader(); r.onload = () => ja(r.result); r.onerror = nein; r.readAsDataURL(b); });
+async function sicherAlsDatei(d) {
+  const { id, adr, ...r } = d, blob = new Blob([JSON.stringify({ art: 'mitlesen', fassung: 1, deck: { ...r, bilder: await Promise.all((d.bilder || []).map(alsText)) } })], { type: 'application/octet-stream' }), a = neu('a', { href: URL.createObjectURL(blob), download: (d.titel.replace(/[^\p{L}\p{N}._ -]+/gu, ' ').trim().slice(0, 80) || 'Präsentation') + '.mitlesen' });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  $('vormeldung').hidden = false; $('vormeldung').textContent = `Gesichert mit Folien, Text und Stichworten. ${iOS ? 'Die Datei liegt in der App „Dateien“ unter Downloads.' : 'Die Datei liegt in deinen Downloads.'} Auf einem anderen Gerät legst du sie auf der Startseite rein.`;
+}
+
+/* ---- Einstieg ---- */
+let schritt = 0, uebung = null; const UEBSATZ = 'Ich rede einfach los und am Ende kommt die nächste Folie.';
+const merkEinstieg = () => sicher(() => localStorage.setItem('mitlesen-gesehen', '1')), gemalt = (art, text) => neu(art, { className: 'gemalt' }, schreibe(text));
+const SCHRITTE = [
+  () => [gemalt('h1', 'Schön, dass du da bist!'), gemalt('p', 'Du sprichst, die Folien blättern von selbst.'), neu('p', { textContent: 'Fünf kurze Schritte, dann kannst du loslegen.' })],
+  () => [gemalt('h1', 'Leg deine Folien rein'), gemalt('p', 'Stichpunkte gehen auch.'), neu('p', { textContent: 'Es gehen PowerPoint, Google Slides, PDF und Claude Slides, aus Keynote über den Export als PowerPoint. Dein Skript oder deine Stichpunkte legst du als Word- oder Textdatei dazu. Mit Skript blättert die App am genauesten, mit Stichpunkten ein paar Wörter später.' })],
+  () => { const knopf = neu('button', { className: 'haupt', textContent: 'Mikrofon an', onclick: () => uebungAn(true) }), ohne = neu('button', { textContent: 'Ohne Mikrofon ansehen', onclick: () => uebungAn(false) }); return [gemalt('h1', 'Lies das mal laut vor:'), neu('div', { id: 'uebung' }, neu('div', { className: 'fuell' }), neu('p', {}, schreibe(UEBSATZ))), neu('p', { id: 'uebungtext', role: 'status', textContent: fremdIOS ? IN_SAFARI : 'Die Fläche füllt sich mit dem, was ich verstehe. So siehst du gleich, ob dein Mikrofon geht.' }), neu('div', { className: 'reihe' }, knopf, ohne)]; },
+  () => [gemalt('h1', 'Nur du siehst deinen Text'), neu('div', { className: 'zwei' }, neu('div', {}, neu('b', { textContent: 'Du' }), neu('p', { textContent: 'Skript oder Stichpunkte, die nächste Folie, die Auslöser und die Uhr. Was du gesagt hast, wird dunkler.' })), neu('div', {}, neu('b', { textContent: 'Publikum' }), neu('span', { className: 'gross', textContent: 'nur die Folie' }))), neu('p', { textContent: iOS ? `Tippe beim Vortragen auf „Leinwand“. Zeigt der Beamer einfach dein ${geraet}, nimm „Nur die Folie“. Manche iPads können den Beamer als zweiten Bildschirm nutzen, dann behältst du deinen Text vor dir.` : 'Tippe beim Vortragen auf „Leinwand“ und zieh das neue Fenster auf den Beamer. Stell den Bildschirm vorher auf „Erweitern“, nicht auf „Duplizieren“.' })],
+  () => { setTimeout(() => $('efarben') && zeigeFarben('efarben')); return [gemalt('h1', 'Welche Farbe magst du?'), neu('div', { className: 'farbwahl', id: 'efarben' }), neu('p', { textContent: 'Du kannst sie auf der Startseite jederzeit ändern. Deine Präsentationen bleiben in diesem Browser, niemand sonst sieht sie.' })]; }];
+function zeigeSchritt() { uebungAus(); $('schritt').replaceChildren(...SCHRITTE[schritt]()); $('schritt').scrollTop = 0; $('punkte').textContent = `${schritt + 1} von ${SCHRITTE.length}`; $('ezurueck').textContent = schritt ? 'Zurück' : 'Überspringen'; $('eweiter').textContent = schritt < SCHRITTE.length - 1 ? 'Weiter' : 'Los geht’s'; }
+$('eweiter').onclick = () => { if (schritt < SCHRITTE.length - 1) { schritt++; zeigeSchritt(); } else { merkEinstieg(); schritt = 0; gehe('auswahl'); } };
+$('ezurueck').onclick = () => { if (schritt) { schritt--; zeigeSchritt(); } else { merkEinstieg(); gehe('auswahl'); } }; $('hilfe').onclick = () => { schritt = 0; gehe('einstieg'); };
+const uebText = t => { const e = $('uebungtext'); if (e) e.textContent = t; };
+function uebungAn(mitMik) {
+  uebungAus(); $('uebung').classList.remove('fertig'); document.querySelector('#uebung p').replaceChildren(schreibe(UEBSATZ)); const w = [...document.querySelectorAll('#uebung .wort')];
+  const stand = n => { w.forEach((e, i) => e.classList.toggle('weg', i < n)); const f = document.querySelector('#uebung .fuell'); if (f) f.style.transform = `scaleX(${n / w.length})`; }; stand(0);
+  const ende = () => { stand(w.length); $('uebung').classList.add('fertig'); document.querySelector('#uebung p').replaceChildren(schreibe('Genau so!')); uebText(mitMik ? 'Dein Mikrofon funktioniert. In diesem Moment käme die nächste Folie.' : 'In diesem Moment käme die nächste Folie.'); uebungAus(); };
+  uebung = { m: new Motor([{ text: UEBSATZ, auto: true }, { text: 'zzzz', auto: true }], ende), stand, mitMik, zeit: Date.now() };
+  if (!mitMik) { let n = 0; uebung.uhr = setInterval(() => { stand(++n); if (n >= w.length) ende(); }, 330); return; }
+  if (!dikt) { uebText('Dieser Browser kann nicht mithören. Nimm Safari auf iPhone und iPad, sonst Chrome oder Edge.'); uebung = null; return; }
+  uebText('Mikrofon startet …'); const ich = uebung; if (dStand === 'idle') dikt.start(sprache).then(() => uebung === ich && uebText('Ich höre zu.')).catch(e => { if (e.code !== 'stopped') uebText(MIKRO[e.code] || 'Das Mikrofon startet nicht. Tippe noch einmal.'); if (uebung === ich) uebungAus(); });
+  uebung.uhr = setInterval(() => { if (uebung && Date.now() - uebung.zeit > 12000) uebText(fremdIOS ? 'Hier kommt nichts an. ' + IN_SAFARI : 'Ich höre nichts. Sprich lauter, oder trenne Kopfhörer. Du kannst auch einfach weitergehen.'); uebung?.m.takt(performance.now()); }, 500);
+}
+function uebungAus() { if (!uebung) return; clearInterval(uebung.uhr); const m = uebung.mitMik; uebung = null; if (m && dStand !== 'idle') dikt?.stop().catch(() => {}); }
+
 /* ---- Vorbereitung ---- */
 /* Auslöser: die Wörter, an denen Folie n erkannt wird, so geschrieben wie auf der Folie */
 function ausloeser(n, wieviele) {
@@ -112,6 +151,7 @@ function zeigeVorbereitung() {
   k('Vortragen', () => { setze(0); start0 = 0; gehe('regie'); }, true);
   if (!d.fest) { k('Skript oder PDF dazulegen', () => waehle(d)); }
   if (!d.fest) k(q.p ? 'Neu proben' : 'Generalprobe', probeStart); k('Alle Präsentationen', () => gehe('auswahl'));
+  if (!d.fest) k('Als Datei sichern', () => sicherAlsDatei(d));
   if (!d.fest) k(loeschen === d.id ? 'Wirklich löschen?' : 'Löschen', async () => { if (loeschen !== d.id) { loeschen = d.id; zeigeVorbereitung(); return; } loeschen = 0; DECKS.delete(d.id); await dbTu('readwrite', s => s.delete(d.id)); V = null; motor = null; gehe('auswahl'); });
   const l = $('folienliste'); l.replaceChildren();
   d.folien.forEach((f, n) => {
@@ -224,6 +264,7 @@ let startZeit = 0, wortZeit = 0, dikt = null, dStand = 'idle', will = false, spr
 const hoert = () => dStand === 'listening' || !!probe;
 function hoeren(text, fest) {
   if (text) { const still = Date.now() - wortZeit > 12000; wortZeit = Date.now(); if (still) meldung(); }
+  if (uebung) { if (text) { const u = uebung; u.zeit = Date.now(); fest ? u.m.fertig(text, performance.now()) : u.m.hoere(text, performance.now()); if (uebung === u) u.stand(u.m.stand); } return; }
   if (!V || (!text && !fest)) return; $('gehoert').textContent = 'Gehört: … ' + text.trim().split(/\s+/).slice(-7).join(' ');
   if (lern) { lern.satz = text.trim().split(/\s+/).filter(Boolean); if (fest) { lern.m[TEILE[z.i].folie].push(...lern.satz.slice(lern.weg)); lern.satz = []; lern.weg = 0; } return; }
   const vor = motor.stand; fest ? motor.fertig(text, performance.now()) : motor.hoere(text, performance.now()); { const w = text.trim().split(/\s+/); zuletzt = vorher.concat(w).slice(-14); if (fest) vorher = w.slice(-14); } zeigeGehoertes(); if (motor.stand !== vor) { if (wo() === 'regie') stelle(Math.max(motor.stand, abs[z.i].von)); sendeWort(); }
@@ -246,10 +287,11 @@ function meldung() {
   if (!V) m = fremd ? 'Fernbedienung' : leinwand() ? 'Öffne in der Regie eine Präsentation, dann erscheint sie hier.' : ''; else if (fehler) m = fehler;
   else if (lern) m = dStand === 'listening' ? 'Generalprobe: Sprich und blättere selbst, ich schreibe mit.' : dikt ? 'Generalprobe: Schalte das Mikrofon an und fang an.' : 'Für die Generalprobe brauchst du ein Mikrofon. Öffne die Seite am Laptop in Chrome oder Edge.';
   else if (t && !t.auto) m = 'Dein Skript ist zu Ende. Ab hier blätterst du selbst.'; else if (probe) m = 'Probelauf: Dein Text läuft schneller durch, mit eingebauten Hörfehlern.'; else if (dStand === 'starting') m = Date.now() - startZeit < 5000 ? 'Mikrofon startet …' : fremdIOS || alsApp ? IN_SAFARI : 'Das Mikrofon startet nicht. Erlaube es, falls der Browser fragt, oder lade die Seite neu.';
+  else if (an && dikt?.neustarts && iOS && !probe && Date.now() - wortZeit > 9000) m = 'Safari hört gerade nichts. Das kann bis zu einer Minute dauern. Blättere so lange selbst.';
   else if (an && dikt?.browser && !probe && Date.now() - wortZeit > 12000) m = fremdIOS ? 'Hier kommt nichts an. ' + IN_SAFARI : 'Hier kommt nichts an. Sprich lauter, oder trenne Kopfhörer, falls das Mikrofon dort hängt.';
   else if (an) m = motor.halten ? 'Ich höre zu, halte aber die Folie.' : 'Ich höre zu und blättere mit.'; else if (will) m = 'Mikrofon ist ausgefallen. Drück irgendeine Taste, dann geht es weiter.'; else if (fern) m = 'Das andere Fenster hört zu.';
   else if (!dGeprueft) m = 'Mikrofon wird geprüft …'; else m = dikt ? 'Bereit.' : window.claude ? 'Fernbedienung. Mithören geht nur am Laptop in Chrome oder Edge.' : 'Dieser Browser kann nicht mithören. Nimm Chrome, Edge oder Safari.';
-  $('meldung').textContent = $('lmeldung').textContent = m; $('leiste').classList.toggle('an', an); for (const b of [$('mik'), $('lmik')]) { b.hidden = (dGeprueft && !dikt) || !V; b.disabled = !dikt; b.textContent = dStand === 'idle' ? 'Mikrofon an' : 'Mikrofon aus'; } if (!an) $('gehoert').textContent = '';
+  $('meldung').textContent = $('lmeldung').textContent = m; $('leiste').classList.toggle('an', an); $('lrueck').hidden = $('lvor').hidden = !V; for (const b of [$('mik'), $('lmik')]) { b.hidden = (dGeprueft && !dikt) || !V; b.disabled = !dikt; b.textContent = dStand === 'idle' ? 'Mikrofon an' : 'Mikrofon aus'; } if (!an) $('gehoert').textContent = '';
   $('probe').textContent = probe ? 'Probelauf beenden' : 'Probelauf'; $('probe').classList.toggle('ist', !!probe); $('probe').hidden = !!lern || !V || !W.length || TEILE.some(t => t.stich); $('lernen').hidden = !V || V.fest; $('lernen').textContent = lern ? 'Probe fertig' : 'Generalprobe'; $('lernen').classList.toggle('ist', !!lern);
   for (const n of ['halt', 'anfang']) $(n).hidden = !V || !!lern; $('art').parentElement.hidden = !V || !!lern; $('zurleinwand').hidden = !V; $('halt').classList.toggle('ist', !!motor?.halten && !lern); $('halt').setAttribute('aria-pressed', !!motor?.halten);
 }
@@ -266,12 +308,23 @@ function probeAus() { clearInterval(probe); probe = null; motor?.vergiss(); meld
 
 /* ---- Bedienung ---- */
 const vor = () => setze(z.i + 1), zurueck = () => setze(z.i - 1);
-function vollbild() { document.fullscreenElement ? document.exitFullscreen() : $('leinwand').requestFullscreen?.().catch(() => { $('lmeldung').textContent = 'Vollbild geht hier nicht. Drück F11.'; }); }
+function vollbild() {
+  const e = $('leinwand'), an = document.fullscreenElement || document.webkitFullscreenElement, nein = () => { $('lmeldung').textContent = iOS ? 'Vollbild geht hier nicht. Leg die Seite über „Teilen“ auf den Home-Bildschirm.' : 'Vollbild geht hier nicht. Drück F11.'; };
+  try { const r = an ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : (e.requestFullscreen || e.webkitRequestFullscreen).call(e); r?.catch?.(nein); } catch { nein(); }
+}
+/* Der Bildschirm bleibt beim Vortragen an */
+let wachSperre = null; async function wachHalten() { if (document.hidden || !['regie', 'leinwand'].includes(wo()) || (wachSperre && !wachSperre.released)) return; try { wachSperre = await navigator.wakeLock.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', wachHalten); addEventListener('pointerdown', wachHalten);
+/* Kleine Blätter über der Leiste */
+function zu(ausser) { for (const [k, b] of [['zeigen', 'publikum'], ['mehr', 'neben']]) if (b !== ausser) { $(b).hidden = true; $(k).setAttribute('aria-expanded', 'false'); } }
+for (const [k, b] of [['zeigen', 'publikum'], ['mehr', 'neben']]) { $(k).onclick = () => { zu(b); $(b).hidden = !$(b).hidden; $(k).setAttribute('aria-expanded', String(!$(b).hidden)); }; $(b).addEventListener('click', e => { if (e.target.closest('button,a')) zu(); }); }
+addEventListener('pointerdown', e => { if (!e.target.closest?.('.blatt,#zeigen,#mehr')) zu(); });
+$('nurfolie').onclick = () => { gehe('leinwand'); wachHalten(); }; if (iOS) $('fenstertext').textContent = `Nur wenn dein ${geraet} den Beamer als zweiten Bildschirm nutzt. Zieh das Fenster dorthin, dein Text bleibt hier.`;
 function halten() { if (lern || !motor) return; motor.halten = !motor.halten; if (!motor.halten) motor.pruefe(); meldung(); }
 $('vor').onclick = vor; $('rueck').onclick = zurueck; $('mik').onclick = $('lmik').onclick = mikSchalter; $('halt').onclick = halten; $('lernen').onclick = () => lern ? probeEnde() : probeStart();
 $('probe').onclick = () => { if (!V) return; if (dStand !== 'idle') mikAus(); probe ? probeAus() : probeAn(); }; $('anfang').onclick = () => { start0 = 0; setze(0); zeichne(true); };
 $('zurueckliste').onclick = () => { if (lern) { lern = null; motor.halten = false; } if (probe) probeAus(); if (dStand !== 'idle') mikAus(); gehe('auswahl'); };
-$('art').onchange = e => { motor.art = e.target.value; sicher(() => localStorage.setItem('mitlesen-art', motor.art)); zeichne(); }; $('voll').onclick = vollbild; $('zurregie').onclick = () => gehe(V || fremd ? 'regie' : 'auswahl');
+$('art').onchange = e => { motor.art = e.target.value; sicher(() => localStorage.setItem('mitlesen-art', motor.art)); zeichne(); }; $('voll').onclick = vollbild; $('lvor').onclick = vor; $('lrueck').onclick = zurueck; $('zurregie').onclick = () => gehe(V || fremd ? 'regie' : 'auswahl');
 if (window.claude?.use) $('zurleinwand').href = SEITE + '#leinwand'; else { $('zurleinwand').href = '#leinwand'; if (alsApp) $('zurleinwand').removeAttribute('target'); }
 addEventListener('hashchange', ansicht); addEventListener('click', e => { const b = e.target.closest?.('button'); if (b && e.detail && !$('regie').hidden) b.blur(); }); addEventListener('pointerdown', wiederAn, true);
 addEventListener('keydown', e => {
@@ -279,9 +332,12 @@ addEventListener('keydown', e => {
   if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(k)) vor(); else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)) zurueck(); else if (/^m$/i.test(k)) mikSchalter(); else if (/^h$/i.test(k)) halten(); else if (/^f$/i.test(k) && leinwand()) vollbild(); else return; e.preventDefault();
 });
 let ruhe; const wach = () => { $('leinwand').classList.remove('still'); clearTimeout(ruhe); ruhe = setTimeout(() => V && $('leinwand').classList.add('still'), 2500); }; $('leinwand').addEventListener('pointermove', wach); $('leinwand').addEventListener('pointerdown', wach); wach();
+/* Auf der Leinwand wischen blättert */
+let wisch = null; $('leinwand').addEventListener('touchstart', e => { wisch = e.touches.length === 1 && !e.target.closest('#lbar') ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true }); $('leinwand').addEventListener('touchend', e => { if (!wisch) return; const x = e.changedTouches[0].clientX - wisch[0], y = e.changedTouches[0].clientY - wisch[1]; wisch = null; if (Math.abs(x) > 60 && Math.abs(x) > Math.abs(y) * 1.5) x < 0 ? vor() : zurueck(); });
 
 (async () => {
-  await dbAuf; for (const d of await dbTu('readonly', s => s.getAll()) || []) DECKS.set(d.id, d);
+  await dbAuf; for (const d of await dbTu('readonly', s => s.getAll()) || []) DECKS.set(d.id, d); sicher(() => navigator.storage?.persist?.());
+  if (!window.claude && !location.hash && !sicher(() => localStorage.getItem('mitlesen-gesehen'), '1')) gehe('einstieg');
   const alt = sicher(() => JSON.parse(sessionStorage.getItem('mitlesen')), null); if (alt && Date.now() - alt.t < 3 * 36e5 && DECKS.has(alt.d) && wo() !== 'auswahl') { nimmDeck(DECKS.get(alt.d)); if (TEILE[alt.i]) { z = { d: alt.d, i: alt.i, v: alt.v | 0 }; motor.geheZu(z.i); } }
   if (V) $('art').value = motor.art; else $('art').value = sicher(() => localStorage.getItem('mitlesen-art'), '') === 'beginn' ? 'beginn' : 'ende'; ansicht(); sicher(() => kanal?.postMessage({ frage: 1 })); document.fonts?.ready.then(() => V && zeichne(true));
   setInterval(() => { if (V && !lern) motor.takt(performance.now()); if (V) zeit(); if (!hoert() && fernHoert && Date.now() - fernHoert > 4000) { fernHoert = 0; meldung(); } }, 250); setInterval(() => { if (hoert()) sende(); if (dStand !== 'idle') meldung(); }, 2000);
@@ -292,7 +348,7 @@ let ruhe; const wach = () => { $('leinwand').classList.remove('still'); clearTim
   dikt = await c.use('dictation').catch(() => null); dGeprueft = true; diktatAn();
 })();
 function diktatAn() {
-  if (dikt) { dikt.onPartial(e => hoeren(e.text, false)); dikt.onFinal(e => hoeren(e.text, true)); dikt.onState(({ state, reason }) => { dStand = state; if (state === 'starting') { startZeit = Date.now(); wortZeit = 0; } if (state === 'listening') wortZeit = Date.now(); if (state === 'idle' && MIKRO[reason] && dikt.browser) { fehler = MIKRO[reason]; will = false; } if (state === 'idle') { if (['stopped', 'viewer_stopped', 'not_granted', 'unavailable'].includes(reason)) will = false; sende(); } if (state === 'listening') sicher(() => navigator.wakeLock?.request('screen').catch(() => {})); meldung(); }); }
+  if (dikt) { dikt.onPartial(e => hoeren(e.text, false)); dikt.onFinal(e => hoeren(e.text, true)); dikt.onState(({ state, reason }) => { dStand = state; if (state === 'starting') { startZeit = Date.now(); wortZeit = 0; } if (state === 'listening') wortZeit = Date.now(); if (state === 'idle' && MIKRO[reason] && dikt.browser) { fehler = MIKRO[reason]; will = false; } if (state === 'idle') { if (['stopped', 'viewer_stopped', 'not_granted', 'unavailable'].includes(reason)) will = false; sende(); } if (state === 'listening') wachHalten(); meldung(); }); }
   meldung();
 }
 }
