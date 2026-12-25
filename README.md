@@ -56,10 +56,10 @@ Text und Auslöser stehen nur in der Regie. Die Leinwand zeigt nur die Folie.
 
 ## iPad
 
-In Safari öffnen und die Diktierfunktion einschalten (Einstellungen, Allgemein, Tastatur). Spiegelt der Beamer das iPad, beim Vortragen „Leinwand“ und dann „Nur die Folie“ wählen: Das Mikrofon hört weiter zu, wischen blättert von Hand.
+In Safari öffnen und die Diktierfunktion einschalten (Einstellungen, Allgemein, Tastatur). Spiegelt der Beamer das iPad, beim Vortragen unter „Mehr“ „Nur die Folie zeigen“ wählen: Das Mikrofon hört weiter zu, wischen blättert von Hand.
 
 ## Farbe, Einführung, Sichern
 
-Auf der Startseite lässt sich eine von sechs Farbwelten wählen, Standard ist Anthrazit & Kupfer. Die Einführung erscheint beim ersten Öffnen und liegt danach unter „So geht es“. Die Handschrift darin ist fest gezeichnet, eine Schriftdatei liegt hier nicht.
+Unter „Farbe“ gibt es sechs Farbwelten, Standard ist Anthrazit & Kupfer. Die Akzentfarbe zeigt immer das Mikrofon. Die Einführung erscheint beim ersten Öffnen und liegt danach unter „Hilfe“. Die Handschrift darin ist fest gezeichnet, eine Schriftdatei liegt hier nicht.
 
 „Als Datei sichern“ legt eine Präsentation mit Text und Stichworten in eine Datei. Auf einem anderen Gerät legt man sie einfach auf der Startseite rein.
