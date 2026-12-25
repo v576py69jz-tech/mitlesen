@@ -116,6 +116,7 @@ button:disabled{opacity:.45;cursor:default}
  <button id="fern" hidden></button>
  <button id="ablage"><strong>Präsentation<br>hier reinlegen</strong><span>Claude Slides, PowerPoint, Keynote oder PDF. Hast du ein Skript, leg es gleich dazu. Die Dateien bleiben in diesem Browser.</span></button>
  <div id="wege"><details><summary>Aus Claude Slides, mit allen Animationen</summary><p>Präsentation öffnen, auf Export tippen, „Web page (.html)“ wählen und „Include speaker notes“ anlassen. Die Datei hier reinlegen.</p></details>
+ <details><summary>Aus PowerPoint</summary><p>Die .pptx-Datei direkt oben reinlegen. Notizen und Klick-Animationen kommen mit. Hast du Diagramme oder SmartArt drin, speichere die Präsentation zusätzlich als PDF und leg beide Dateien zusammen rein.</p></details>
  <details><summary>Aus Google Slides</summary><p><label for="glink">Link zur Präsentation einfügen</label><input id="glink" type="url" placeholder="https://docs.google.com/presentation/d/…"> <a class="knopf" id="gladen" target="_blank" rel="noopener" hidden>Als PowerPoint laden</a> <span id="ghinweis"></span></p></details>
  <details><summary>Aus Keynote</summary><p>In Keynote „Exportieren“, dann „PowerPoint“ wählen. So kommen auch Notizen und einfache Klick-Animationen mit.</p></details></div>
  <p id="auswahlmeldung" role="status" hidden></p>
@@ -127,7 +128,7 @@ button:disabled{opacity:.45;cursor:default}
  <p id="vormeldung" role="status" hidden></p>
  <div id="folienliste"></div>
 </main>
-<input id="datei" type="file" multiple hidden accept=".html,.htm,.pdf,.pptx,.ppsx,.potx,.pptm,.key,.txt,.md,.docx,.ppt,.odp">
+<input id="datei" type="file" multiple hidden>
 <style>
 #leinwand{position:fixed;inset:0;background:#000;display:grid;place-items:center}
 #leinwand .folie{width:min(100vw,177.78vh)}

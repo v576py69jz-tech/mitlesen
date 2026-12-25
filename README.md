@@ -26,7 +26,7 @@ Von Hand blättern geht jederzeit: Pfeiltasten, Leertaste oder Presenter. `M` sc
 | Keynote | Exportieren, PowerPoint | ja | was Keynote mitgibt |
 | PDF | direkt | nein | nein |
 
-PowerPoint-Folien werden nachgezeichnet. Diagramme und SmartArt fehlen, dafür die Präsentation zusätzlich als PDF nutzen.
+PowerPoint-Folien werden nachgezeichnet. Diagramme und SmartArt fehlen dabei. Wer die Präsentation zusätzlich als PDF dazulegt, bekommt für alle Folien ohne Animation das genaue Bild.
 
 ## Woran es erkennt, dass es blättern muss
 

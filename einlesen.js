@@ -33,7 +33,7 @@
 
   /* deck: vorhandene Präsentation, zu der etwas dazukommt, oder null */
   async function einlesen(dateien, deck, sagen) {
-    let pdfF = null, ppt = null, cl = null, skript = '', name = ''; const hin = [], hoch = [];
+    let gemischt = false, pdfF = null, ppt = null, cl = null, skript = '', name = ''; const hin = [], hoch = [];
     for (const d of dateien) {
       const e = d.name.split('.').pop().toLowerCase(); sagen(`Lese „${d.name}“ …`);
       if (['pptx', 'potx', 'ppsx', 'pptm', 'docx'].includes(e) && !g.JSZip) await skriptLaden(adresse('fremd/zip.js'));
@@ -51,12 +51,17 @@
     for (const [d, pdf] of hoch) if (deck || pdfF || ppt || cl) skript += await pdfText(pdf) + '\n'; else { pdfF = await pdfFolien(pdf, (a, b) => sagen(`Seite ${a} von ${b} …`)); name = d.name; }
     if (!pdfF && !ppt && !cl && !deck) throw { text: 'Das ist nur ein Skript. Leg die Präsentation als PDF oder PowerPoint dazu.' };
 
+    /* PDF zu einer Präsentation mit Animationen: genaue Bilder für alle Folien ohne Animation, der Rest bleibt beweglich */
+    const mische = (folien, bilder) => { const ab = bilder.length; bilder.push(...pdfF.bilder); let n = 0; folien.forEach((f, i) => { if (!f.bau?.length) { f.html = pdfF.folien[i].html.replace(/bild:(\d+)/g, (_, q) => 'bild:' + (+q + ab)); n++; } }); hin.push(`${n} Folien zeigen jetzt das genaue Bild aus der PDF. Folien mit Klick-Animationen bleiben nachgezeichnet, damit sie sich bewegen.`); };
+    const passt = f => pdfF && f.length === pdfF.folien.length && f.some(x => x.bau?.length);
+    if (deck && pdfF && !ppt && !cl && passt(deck.folien)) { deck.bilder = [...(deck.bilder || [])]; mische(deck.folien, deck.bilder); deck.t = Date.now(); pdfF = null; }
+    else if (ppt && passt(ppt.folien)) { mische(ppt.folien, ppt.bilder); pdfF = null; gemischt = true; }
     if (pdfF || ppt || cl) {
       const alt = deck, bewegt = cl || (ppt && ppt.folien.some(f => f.bau.length) ? ppt : null), basis = bewegt || pdfF || ppt;
       if (pdfF && ppt && basis === pdfF) notizen(basis.folien, ppt.folien);
       deck = { id: alt ? alt.id : 'p' + Date.now().toString(36), titel: alt ? alt.titel : (cl?.titel || name.replace(/\.[^.]+$/, '')).replace(/[_]+/g, ' '), css: '', bilder: basis.bilder, schriften: cl?.schriften || [], links: cl?.links || [], t: Date.now(), folien: basis.folien.map(f => { const { rede, hinweis } = trennen(f.notiz || ''), x = { html: f.html, titel: f.titel, text: f.text, bau: f.bau || [], ankunft: f.ankunft || [], von: rede ? 'Notizen' : '', hinweis, auto: true }; x.teile = g.aufKlicks(rede, x); return x; }) };
       if (alt) { const a = alt.folien.map(f => ({ titel: f.titel, text: f.text, notiz: f.teile.join('\n[Klick]\n'), von: f.von, probe: f.probe })); notizen(deck.folien, a, true); }
-      const nB = deck.folien.reduce((s, f) => s + f.bau.length, 0); if (nB) hin.push(`${nB} Klick-Animationen übernommen.`); if (basis === ppt) hin.push(ppt.ungenau ? 'Die Folien sind aus der PowerPoint-Datei nachgezeichnet, einzelne Elemente fehlen. Exportiere zusätzlich eine PDF und leg sie hier dazu, dann stimmt das Bild genau.' : 'Die Folien sind aus der PowerPoint-Datei nachgezeichnet. Sieh sie kurz durch. Weicht etwas ab, leg eine PDF dazu.');
+      const nB = deck.folien.reduce((s, f) => s + f.bau.length, 0); if (nB) hin.push(`${nB} Klick-Animationen übernommen.`); if (basis === ppt && !gemischt) hin.push(ppt.ungenau ? 'Die Folien sind aus der PowerPoint-Datei nachgezeichnet, einzelne Elemente fehlen. Exportiere zusätzlich eine PDF und leg sie hier dazu, dann stimmt das Bild genau.' : 'Die Folien sind aus der PowerPoint-Datei nachgezeichnet. Sieh sie kurz durch. Weicht etwas ab, leg eine PDF dazu.');
     }
     if (skript.trim()) { const r = g.verteile(skript, deck.folien); r.texte.forEach((t, i) => { if (t) { deck.folien[i].teile = g.aufKlicks(t, deck.folien[i]); deck.folien[i].von = 'Skript'; } }); hin.push(r.art === 'folien' ? 'Das Skript ist nach deinen Folien-Überschriften verteilt.' : 'Dein Skript hat keine Überschriften wie „Folie 3:“. Ich habe es nach Inhalt verteilt. Prüfe unten, ob jede Folie ihren Text hat.'); }
     return { deck, hinweise: hin };

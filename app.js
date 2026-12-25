@@ -96,7 +96,7 @@ function zeigeVorbereitung() {
     : `${q.da ? `${q.n - q.da} Folien haben` : 'Diese Präsentation hat'} kein Skript. Ich höre dir zu und erkenne am Inhalt der Folien, wo du bist. Bei Folien mit wenig Text bin ich dabei unsicher, dann blätterst du nach. Mit Skript, Notizen oder einer Generalprobe wird es deutlich genauer.`;
   const t = $('tun'), k = (text, f, haupt) => t.append(neu('button', { textContent: text, onclick: f, className: haupt ? 'haupt' : '' })); t.replaceChildren();
   k('Vortragen', () => { setze(0); start0 = 0; gehe('regie'); }, true);
-  if (!d.fest) { k('Skript dazulegen', () => waehle(d)); }
+  if (!d.fest) { k('Skript oder PDF dazulegen', () => waehle(d)); }
   if (!d.fest) k(q.p ? 'Neu proben' : 'Generalprobe', probeStart); k('Alle Präsentationen', () => gehe('auswahl'));
   if (!d.fest) k(loeschen === d.id ? 'Wirklich löschen?' : 'Löschen', async () => { if (loeschen !== d.id) { loeschen = d.id; zeigeVorbereitung(); return; } loeschen = 0; DECKS.delete(d.id); await dbTu('readwrite', s => s.delete(d.id)); V = null; motor = null; gehe('auswahl'); });
   const l = $('folienliste'); l.replaceChildren();
