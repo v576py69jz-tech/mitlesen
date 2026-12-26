@@ -1,7 +1,7 @@
 /* Hält die ganze App auf dem Gerät bereit, damit sie ohne Internet startet und blättert.
    Stand und TEILE setzt werkzeug/stand.js. Neue Fassungen werden erst komplett geladen, dann getauscht. */
-const STAND = '20261226-1500', LAGER = 'freihand-' + STAND, SCHRIFTEN = 'freihand-schriften';
-const TEILE = ['farben.js?v=20261226-1500', 'schrift.js?v=20261226-1500', 'motor.js?v=20261226-1500', 'thema.js?v=20261226-1500', 'mitleser.js?v=20261226-1500', 'skript.js?v=20261226-1500', 'claude-slides.js?v=20261226-1500', 'pptx-formen.js?v=20261226-1500', 'pptx-bewegung.js?v=20261226-1500', 'pptx.js?v=20261226-1500', 'spielen.js?v=20261226-1500', 'einlesen.js?v=20261226-1500', 'hoerer.js?v=20261226-1500', 'app.js?v=20261226-1500', 'neu.js?v=20261226-1500'];
+const STAND = '20261226-2350', LAGER = 'freihand-' + STAND, SCHRIFTEN = 'freihand-schriften';
+const TEILE = ['farben.js?v=20261226-2350', 'schrift.js?v=20261226-2350', 'motor.js?v=20261226-2350', 'thema.js?v=20261226-2350', 'mitleser.js?v=20261226-2350', 'skript.js?v=20261226-2350', 'claude-slides.js?v=20261226-2350', 'pptx-formen.js?v=20261226-2350', 'pptx-bewegung.js?v=20261226-2350', 'pptx.js?v=20261226-2350', 'spielen.js?v=20261226-2350', 'einlesen.js?v=20261226-2350', 'hoerer.js?v=20261226-2350', 'aufnahme.js?v=20261226-2350', 'app.js?v=20261226-2350', 'neu.js?v=20261226-2350'];
 const FEST = ['fremd/pdf.js', 'fremd/pdf-worker.js', 'fremd/zip.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 const APP_SCHRIFT = 'https://fonts.googleapis.com/css2?family=Inter:wght@400..600&family=Jost:wght@400..700&display=swap';
 const istSchrift = u => u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com';

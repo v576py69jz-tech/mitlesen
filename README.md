@@ -60,10 +60,18 @@ Text und Auslöser stehen nur in der Regie. Die Leinwand zeigt nur die Folie.
 
 ## iPad
 
-In Safari öffnen und die Diktierfunktion einschalten (Einstellungen, Allgemein, Tastatur). Spiegelt der Beamer das iPad, beim Vortragen unter „Mehr“ „Nur die Folie zeigen“ wählen: Das Mikrofon hört weiter zu, wischen blättert von Hand.
+In Safari öffnen und die Diktierfunktion einschalten (Einstellungen, Allgemein, Tastatur). Spiegelt der Beamer das iPad, beim Vortragen übers Zahnrad „Nur die Folie zeigen“ wählen: Das Mikrofon hört weiter zu, wischen blättert von Hand.
+
+## Aufbau der App
+
+Unten zwei Bereiche: Präsentationen und Aufnahmen. Alles Weitere steckt im Zahnrad oben rechts, auf jeder Seite an derselben Stelle. Was gerade offen ist (Präsentation, Vortrag oder Aufnahme), steht dort zuerst.
+
+## Aufnahmen
+
+Ist beim Vortragen das Mikrofon an, entsteht eine Mitschrift: was zu welcher Folie gesagt wurde und wie lange sie dran war. Im Zahnrad lässt sich stattdessen „Ton“ oder „Nichts“ wählen. In Safari, also auf iPhone und iPad, schließen sich Ton und Zuhören aus: Mit „Ton“ blättert man dort selbst. Alles liegt nur im Browser (`aufnahme.js`), sichern als Text oder Tondatei.
 
 ## Farbe, Einführung, Sichern
 
-Unter „Farbe“ gibt es sechs Farbwelten, Standard ist Anthrazit & Kupfer. Dort stellst du auch Hell, Dunkel oder Automatisch ein; beim Vortragen ist es immer dunkel. Die Akzentfarbe zeigt immer das Mikrofon. Die Einführung erscheint beim ersten Öffnen und liegt danach unter „Hilfe“. Die Handschrift darin ist fest gezeichnet, eine Schriftdatei liegt hier nicht.
+Im Zahnrad gibt es sechs Farbwelten, Standard ist Anthrazit & Kupfer. Dort stellst du auch Hell, Dunkel oder Automatisch ein; beim Vortragen ist es immer dunkel. Die Akzentfarbe zeigt, was gewählt ist, und das Mikrofon. Die Einführung erscheint beim ersten Öffnen und liegt danach im Zahnrad ganz unten. Die Handschrift darin ist fest gezeichnet, eine Schriftdatei liegt hier nicht.
 
 „Als Datei sichern“ legt eine Präsentation mit Text und Stichworten in eine Datei. Auf einem anderen Gerät legt man sie einfach auf der Startseite rein.
