@@ -6,7 +6,7 @@ const IN_SAFARI = `Öffne die Seite in Safari. Andere Browser dürfen auf dem ${
 const MIKRO = {
   not_granted: alsApp ? 'Vom Home-Bildschirm aus gibt es hier kein Mikrofon. Öffne die Seite in Safari.' : fremdIOS ? IN_SAFARI : iOS ? 'Safari darf das Mikrofon nicht nutzen. Tippe links in der Adresszeile auf das Seitenmenü, dann „Website-Einstellungen“ und erlaube das Mikrofon.' : 'Das Mikrofon ist für diese Seite gesperrt. Erlaube es über das Symbol links in der Adresszeile.',
   dienst_aus: fremdIOS ? IN_SAFARI : iOS ? 'Die Spracherkennung ist ausgeschaltet. Geh in Einstellungen, Allgemein, Tastatur und schalte „Diktierfunktion aktivieren“ ein.' : 'Dieser Browser lässt keine Spracherkennung zu. Nimm Chrome oder Edge.',
-  kein_mikro: 'Ich finde kein Mikrofon. Trenne Kopfhörer oder schließ andere Apps, die es gerade nutzen.', netz: 'Die Spracherkennung erreicht das Internet nicht. Prüfe die Verbindung und tippe noch einmal.', sprache: 'Dieser Browser erkennt hier kein Deutsch.' };
+  kein_mikro: 'Ich finde kein Mikrofon. Trenne Kopfhörer oder schließ andere Apps, die es gerade nutzen.', netz: 'Die Spracherkennung erreicht das Internet nicht. Blättere von Hand oder tippe noch einmal, wenn die Verbindung steht.', sprache: 'Dieser Browser erkennt hier kein Deutsch.' };
 const $ = id => document.getElementById(id), sicher = (f, x) => { try { return f(); } catch { return x; } };
 const neu = (n, o = {}, ...k) => { const e = Object.assign(document.createElement(n), o); e.append(...k); return e; };
 const GRUND = `*{margin:0}section{width:1920px;height:1080px;position:absolute;left:0;top:0;overflow:hidden;box-sizing:border-box;isolation:isolate}

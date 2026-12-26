@@ -38,7 +38,11 @@ Mit einer Marke wie `[Klick]` in den Notizen lässt sich festlegen, an welcher S
 
 ## Datenschutz
 
-Präsentationen, Skripte und Mitschriften bleiben im Browser. Die Spracherkennung macht der Browser selbst: Chrome schickt den Ton dafür an Google, Safari an Apple. Deshalb braucht es Internet.
+Präsentationen, Skripte und Mitschriften bleiben im Browser. Die Spracherkennung macht der Browser selbst: Chrome schickt den Ton dafür an Google, Safari an Apple. Dafür kann Internet nötig sein.
+
+## Ohne Internet
+
+Nach dem ersten Öffnen mit Internet liegt die ganze App auf dem Gerät (`sw.js`). Danach startet sie auch offline, öffnet Dateien, zeigt Folien und blättert von Hand. Unter „Hilfe“ steht dann „auch ohne Internet bereit“. Neue Fassungen werden erst vollständig geladen und dann getauscht, nie mitten im Vortrag. Vor jedem Hochladen `node werkzeug/stand.js` ausführen.
 
 ## Aufbau
 
