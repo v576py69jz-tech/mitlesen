@@ -7,85 +7,100 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Freihand">
 <meta name="theme-color" content="#F9F9F8">
-<script src="farben.js?v=20261226-2350"></script>
+<script src="farben.js?v=20261228-2137"></script>
+<script>if(navigator.standalone||matchMedia("(display-mode:standalone)").matches)document.documentElement.classList.add("daheim")</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..600&family=Jost:wght@400..700&display=swap">
 <style>
-/* Aufbau wie bei Wortlaut: oben ein dunkler Kopf mit Rückweg links und Zahnrad rechts, unten nur der eine wichtige Knopf, alles andere im Einstellungsblatt.
-   Beim Vorbereiten hell oder dunkel, beim Vortragen dunkel. Der Akzent heißt: gewählt, oder das Mikrofon. Glas gibt es nur noch dort, wo etwas über der Folie schwebt. */
-:root{--unten:env(safe-area-inset-bottom,0px);--oben:env(safe-area-inset-top,0px);--seite:clamp(20px,4.2vw,56px)}
+/* Form wie bei Einklang: Womit man sich bewegt, ist rund, schwebt und ist aus gefärbtem Glas. Der Inhalt bleibt eckig und satt.
+   Oben links der Rückweg, rechts die Regler für alles Weitere, unten der eine wichtige Knopf. Der Akzent heißt: gewählt, oder das Mikrofon.
+   Oben und unten läuft die Seite weich in die Farbe des Kopfes aus. */
+:root{--unten:env(safe-area-inset-bottom,0px);--oben:env(safe-area-inset-top,0px);--seite:clamp(20px,4.2vw,56px);--links:max(var(--seite),env(safe-area-inset-left,0px));--rechts:max(var(--seite),env(safe-area-inset-right,0px));
+ --lh:62px;--lu:max(14px,calc(var(--unten) - 3px));--platz:calc(var(--lh) + var(--lu) + 12px)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-html{background:var(--dunkel2);-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--grund);-webkit-tap-highlight-color:transparent;overscroll-behavior:none;color:var(--text);font:17px/1.45 Inter,system-ui,Arial,sans-serif;overflow:hidden}
+html{background:var(--dunkel);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--dunkel);-webkit-tap-highlight-color:transparent;overscroll-behavior:none;color:var(--text);font:17px/1.45 Inter,system-ui,Arial,sans-serif;overflow:hidden}
 h1,h2,button,.knopf,#skript,#stichwort,#nr{font-family:Jost,'Century Gothic',Arial,sans-serif}
 h1{font-weight:700;font-size:clamp(34px,4.6vw,60px);line-height:1.04;letter-spacing:-.02em;margin:0;text-wrap:balance}
 h2{font-weight:700;font-size:clamp(34px,8.6vw,44px);line-height:1.05;letter-spacing:-.018em;margin:0}h3{font:700 20px/1.25 Jost,'Century Gothic',Arial,sans-serif;margin:0}
-button,.knopf{touch-action:manipulation;border-radius:0;font-size:18px;line-height:1.3;font-weight:700;color:inherit;background:none;border:0;min-height:48px;padding:0 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}
+button,.knopf{touch-action:manipulation;border-radius:99px;font-size:18px;line-height:1.3;font-weight:700;color:inherit;background:none;border:0;min-height:48px;padding:0 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}
 :focus-visible{outline:3px solid var(--akzent);outline-offset:2px}main:focus,#skript:focus{outline:none}
 button:disabled{opacity:.45;cursor:default}
 [hidden]{display:none!important}
 .folie{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:var(--flaeche);text-align:left;white-space:normal;letter-spacing:normal;font:400 17px/1.45 Jost,'Century Gothic',Arial,sans-serif;color:#F0EFEC}
 .seite .folie{box-shadow:0 0 0 1px var(--flaeche)}
 .wichtig,.neben{justify-content:center;text-align:center;white-space:normal;line-height:1.15}
-.wichtig{width:100%;min-height:64px;padding:8px 20px;font-size:22px;background:var(--text);color:var(--grund)}
-.neben{min-height:56px;padding:8px 20px;font-size:19px;background:var(--flaeche);color:var(--text)}
-:is(.wichtig,.neben,#rad,.eintrag,.umschalter button,#leiste button):active:not(:disabled){background:var(--akzent)!important;color:var(--tinte)!important}
+.wichtig{width:100%;min-height:60px;padding:8px 26px;font-size:22px;background:var(--text);color:var(--grund)}
+.neben{min-height:54px;padding:8px 24px;font-size:19px;background:var(--flaeche);color:var(--text)}
+:is(.wichtig,.neben,#rad,#zurueck,.eintrag,.umschalter button,#leiste button,.glas>button):active:not(:disabled){background:var(--akzent)!important;color:var(--tinte)!important}
 .leise{color:var(--leise)}
 .unsichtbar{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* Kopf: auf jeder Seite dieselbe Stelle für Rückweg und Zahnrad */
-#app{height:100%;height:100dvh;display:flex;flex-direction:column}
-#oben{flex:none;display:flex;align-items:center;gap:14px;background:var(--dunkel2);color:var(--hell);padding:calc(var(--oben) + 12px) max(var(--seite),env(safe-area-inset-right,0px)) 12px max(var(--seite),env(safe-area-inset-left,0px));min-height:calc(var(--oben) + 70px)}
-#rad{flex:none;margin-left:auto;width:46px;min-height:46px;padding:0;justify-content:center;background:var(--dunkel);color:var(--hell2)}
+#app{position:relative;height:100%;height:100dvh;display:flex;flex-direction:column;background:var(--grund)}
+#oben{flex:none;display:flex;align-items:center;gap:14px;background:linear-gradient(var(--dunkel) calc(var(--oben) + 2px),color-mix(in srgb,var(--dunkel2) 45%,var(--dunkel)) calc(var(--oben) + 16px),color-mix(in srgb,var(--dunkel2) 85%,var(--dunkel)) calc(var(--oben) + 34px),var(--dunkel2) calc(var(--oben) + 52px));color:var(--hell);padding:calc(var(--oben) + 14px) var(--rechts) 12px var(--links);min-height:calc(var(--oben) + 72px)}
+/* Vom Home-Bildschirm gestartet, legt iOS oben einen Weichzeichner über die ersten Zeilen: deshalb dort etwas mehr Luft */
+.daheim #oben{padding-top:calc(var(--oben) + 30px);min-height:calc(var(--oben) + 88px)}
+#rad{flex:none;margin-left:auto;width:48px;height:48px;min-height:0;padding:0;justify-content:center}
 #oben.start{align-items:flex-start;padding-bottom:18px}#marke{font-size:clamp(64px,13vw,116px);line-height:1.1;letter-spacing:0;padding-top:6px}
-#zurueck{padding:0 12px 0 0;min-height:46px;color:var(--hell2);font:500 17px/1.2 Inter,system-ui,sans-serif}#zurueck::before{content:'';flex:none;width:10px;height:10px;margin:0 10px 0 3px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg)}
-.fuss{flex:none;padding:12px max(var(--seite),env(safe-area-inset-right,0px)) calc(12px + var(--unten)) max(var(--seite),env(safe-area-inset-left,0px));background:var(--grund);display:flex;gap:10px}
-.rollt{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:28px;scroll-padding:24px 0 40px}
+#zurueck{height:48px;min-height:0;margin-left:-8px;padding:0 18px 0 15px;font:500 17px/1.2 Inter,system-ui,sans-serif}#zurueck::before{content:'';flex:none;width:10px;height:10px;margin:0 9px 0 4px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg)}
+/* Unten schwebt, was man antippt. Der Inhalt läuft darunter durch und blendet aus. */
+.seite{flex:1;min-height:0;display:flex;flex-direction:column}
+.rollt{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(var(--lu) + 100px);scroll-padding:24px 0 calc(var(--lu) + 90px)}
+#auswahl .rollt{padding-bottom:calc(var(--platz) + 84px)}#aufliste.rollt{padding-bottom:calc(var(--platz) + 20px)}
+#app::after{content:'';position:absolute;z-index:3;inset:auto 0 0;height:calc(var(--platz)*2);background:linear-gradient(transparent,color-mix(in srgb,var(--dunkel2) 3%,transparent),color-mix(in srgb,var(--dunkel2) 10%,transparent),color-mix(in srgb,var(--dunkel2) 22%,transparent),color-mix(in srgb,var(--dunkel2) 35%,transparent),color-mix(in srgb,var(--dunkel2) 50%,transparent),color-mix(in srgb,var(--dunkel2) 65%,transparent),color-mix(in srgb,var(--dunkel2) 78%,transparent),color-mix(in srgb,var(--dunkel2) 90%,transparent),color-mix(in srgb,var(--dunkel2) 97%,transparent),var(--dunkel2));pointer-events:none}#app:has(#einstieg:not([hidden]))::after{display:none}
+.fuss{position:absolute;z-index:4;left:0;right:0;bottom:var(--lu);padding:0 var(--rechts) 0 var(--links);display:flex;justify-content:center;gap:10px;pointer-events:none}.fuss>*{pointer-events:auto}.fuss>.wichtig{max-width:480px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+#auswahl .fuss{bottom:var(--platz)}#einstieg .fuss{position:static;padding-bottom:var(--lu)}#einstieg .fuss .wichtig{box-shadow:none}
+#reiter{position:absolute;z-index:4;left:50%;bottom:var(--lu);transform:translateX(-50%);width:min(calc(100% - 28px),400px);height:var(--lh);padding:5px;border-radius:99px;display:grid;grid-template-columns:1fr 1fr}
+#reiter a{position:relative;display:grid;place-items:center;border-radius:99px;color:var(--hell);text-decoration:none;font-weight:500;font-size:17px;line-height:1}#reiter a[aria-current]{font:700 18px/1 Jost,'Century Gothic',Arial,sans-serif;color:var(--tinte)}
+/* Glas: getönt in der Farbe des Kopfes, mit Lichtkante oben links und unten rechts */
+:is(#reiter,#rad,#zurueck,#leiste,.glas,#tun .neben,#atun .neben){-webkit-backdrop-filter:blur(12px) saturate(170%);backdrop-filter:blur(12px) saturate(170%);color:var(--hell);background:linear-gradient(rgba(255,255,255,.1),transparent 45%,rgba(255,255,255,.05)),color-mix(in srgb,var(--dunkel2) var(--dicht,60%),transparent);box-shadow:inset 0 10px 14px -12px rgba(255,255,255,.5),inset 0 -10px 16px -13px rgba(255,255,255,.36),0 8px 26px rgba(0,0,0,.28)}
+:is(#rad,#zurueck){position:relative;background:linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,.03) 45%,rgba(255,255,255,.07)),color-mix(in srgb,var(--dunkel) 44%,transparent);box-shadow:inset 0 9px 12px -11px rgba(255,255,255,.5),inset 0 -9px 13px -12px rgba(255,255,255,.34),0 4px 14px rgba(0,0,0,.18)}
+:is(#reiter,#rad,#zurueck,#leiste,.glas,#tun .neben,#atun .neben,#reiter a[aria-current])::after{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.2px;background:linear-gradient(150deg,rgba(255,255,255,.62),rgba(255,255,255,.1) 32%,rgba(255,255,255,.06) 62%,rgba(255,255,255,.34));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+#tun .neben,#atun .neben{position:relative;min-height:60px;--dicht:78%}
+:is(#reiter a[aria-current],#tun .wichtig,#atun .wichtig){background:radial-gradient(120% 90% at 30% 0,rgba(255,255,255,.36),transparent 60%),var(--akzent);color:var(--tinte)}
+@media(prefers-reduced-transparency:reduce){:is(#reiter,#rad,#zurueck,#leiste,.glas,#tun .neben,#atun .neben){background:var(--dunkel2);-webkit-backdrop-filter:none;backdrop-filter:none}:is(#rad,#zurueck){background:var(--dunkel)}}
 /* Einstellungen: am iPad von rechts, am Handy von unten */
-dialog{border:0;padding:0;background:var(--grund);color:var(--text);width:100%;max-width:none;max-height:none;margin:auto 0 0;height:min(92dvh,940px);overflow:hidden}
+dialog{--rd:clamp(20px,4.4vw,40px);border:0;padding:0;background:var(--grund);color:var(--text);width:100%;max-width:640px;max-height:none;margin:auto auto 0;height:min(92dvh,940px);border-radius:28px 28px 0 0;overflow:hidden;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 12%,transparent),0 12px 40px rgba(0,0,0,.35)}
 dialog::backdrop{background:rgba(10,12,14,.62)}
-#einstell form{height:100%;display:flex;flex-direction:column}#einstell h2:focus{outline:none}
-.blattmitte{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:30px var(--rd) 30px;display:grid;gap:34px;align-content:start}dialog{--rd:clamp(20px,4.4vw,44px)}
-#einstell .fuss{padding-left:var(--rd);padding-right:var(--rd)}
+#einstell form{height:100%}#einstell h2:focus{outline:none}
+.blattmitte{height:100%;overflow-y:auto;overscroll-behavior:contain;padding:0 var(--rd) calc(30px + var(--unten));display:grid;gap:34px;align-content:start}
+/* Überschrift und Kreuz bleiben stehen, der Rest läuft weich darunter durch */
+#einstellkopf{position:sticky;top:0;z-index:2;margin:0 calc(var(--rd)*-1) -22px;padding:26px calc(var(--rd) + 60px) 14px var(--rd);background:var(--grund)}#einstellkopf::after{content:'';position:absolute;left:0;right:0;top:100%;height:22px;background:linear-gradient(var(--grund),transparent);pointer-events:none}
+#einstellzu{position:absolute;z-index:3;top:20px;right:calc(var(--rd) - 6px);width:48px;height:48px;min-height:0;padding:0;background:var(--flaeche);color:var(--text)}#einstellzu::before,#einstellzu::after{content:'';position:absolute;left:14px;top:23px;width:20px;height:2.4px;background:currentColor;transform:rotate(45deg)}#einstellzu::after{transform:rotate(-45deg)}
 .block{display:grid;gap:12px}.block p{margin:0;color:var(--leise);font-size:16px}.block p b,.fachinhalt b{color:var(--text);font-weight:600}
 .liste{border-bottom:1px solid var(--linie)}
-.eintrag{display:flex;width:100%;min-height:58px;padding:9px 0;text-align:left;white-space:normal;border-top:1px solid var(--linie);font:600 18px/1.3 Inter,system-ui,sans-serif}.eintrag small{display:block;font:400 15px/1.35 Inter,system-ui,sans-serif;color:var(--leise);margin-top:2px}.eintrag:active small{color:inherit!important}
-.eintrag.ist{background:var(--akzent);color:var(--tinte);padding-left:14px;padding-right:14px}
-.umschalter{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}#licht{grid-template-columns:1.25fr 1fr 1fr}.umschalter button{min-height:54px;padding:0 8px;justify-content:center;white-space:normal;text-align:center;line-height:1.15;background:var(--flaeche)}.umschalter [aria-checked=true]{background:var(--akzent);color:var(--tinte)}
-#farbwahl{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 14px}#farbwahl button{display:grid;gap:13px;align-content:start;min-height:0;padding:0;text-align:left;white-space:normal;font:500 15px/1.25 Inter,system-ui,sans-serif;color:var(--leise)}
+.eintrag{border-radius:0;display:flex;width:100%;min-height:58px;padding:9px 0;text-align:left;white-space:normal;border-top:1px solid var(--linie);font:600 18px/1.3 Inter,system-ui,sans-serif}.eintrag small{display:block;font:400 15px/1.35 Inter,system-ui,sans-serif;color:var(--leise);margin-top:2px}.eintrag:active small{color:inherit!important}
+.eintrag.ist{background:var(--akzent);color:var(--tinte);padding-left:20px;padding-right:20px;border-radius:29px}
+.umschalter{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--flaeche);border-radius:99px;padding:4px}#licht{grid-template-columns:1.25fr 1fr 1fr}.umschalter button{min-height:48px;padding:0 8px;justify-content:center;white-space:normal;text-align:center;line-height:1.1}.umschalter [aria-checked=true]{background:var(--akzent);color:var(--tinte)}
+#farbwahl{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 14px}#farbwahl button{border-radius:0;display:grid;gap:13px;align-content:start;min-height:0;padding:0;text-align:left;white-space:normal;font:500 15px/1.25 Inter,system-ui,sans-serif;color:var(--leise)}
 .muster{display:block;height:78px;padding:6px 10px;position:relative;font:700 44px/1 Jost,'Century Gothic',Arial,sans-serif}
 #farbwahl [aria-checked=true]{color:var(--text);font-weight:600}#farbwahl [aria-checked=true] .muster{outline:4px solid var(--akzent);outline-offset:3px}#farbwahl [aria-checked=true] .muster::after{content:'';position:absolute;right:13px;top:9px;width:9px;height:17px;border:solid var(--akzent);border-width:0 4px 4px 0;transform:rotate(45deg)}
 .fach{border-top:1px solid var(--linie)}.fach:last-of-type{border-bottom:1px solid var(--linie)}.fach summary{display:flex;align-items:center;justify-content:space-between;min-height:58px;cursor:pointer;list-style:none;font-weight:600;font-size:18px}.fach summary::-webkit-details-marker{display:none}
 .fach summary::after{content:'';flex:none;width:9px;height:9px;margin-right:3px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}.fach[open]>summary::after{transform:translateY(2px) rotate(-135deg)}
 .fachinhalt{display:grid;gap:12px;padding:0 0 22px;color:var(--leise);font-size:16px}.fachinhalt .neben{justify-self:start}
-.glas{position:fixed;left:50%;transform:translateX(-50%);bottom:max(18px,var(--unten));z-index:5;width:max-content;max-width:calc(100vw - 32px);min-height:64px;border-radius:32px;padding:4px;display:flex;align-items:center;background:var(--glas);-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);border:1px solid var(--rand);box-shadow:0 6px 28px var(--schatten)}
-.glas>button{border-radius:28px;min-height:54px;padding:0 20px}
-@media(prefers-reduced-transparency:reduce){.glas{background:var(--grund);-webkit-backdrop-filter:none;backdrop-filter:none}}
+.glas{--dicht:80%;position:fixed;left:50%;transform:translateX(-50%);bottom:var(--lu);z-index:5;width:max-content;max-width:calc(100vw - 28px);min-height:var(--lh);border-radius:32px;padding:5px;display:flex;align-items:center}
+.glas>button{min-height:52px;padding:0 20px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
-/* Unten die zwei Bereiche, gebaut wie bei Wortlaut */
-#reiter{flex:none;display:grid;grid-template-columns:1fr 1fr;background:var(--flaeche);padding:10px max(var(--seite),env(safe-area-inset-right,0px)) max(10px,calc(var(--unten) - 10px)) max(var(--seite),env(safe-area-inset-left,0px))}
-#reiter a{display:grid;place-items:center;min-height:50px;color:var(--text);text-decoration:none;font-weight:500;font-size:17px}#reiter a[aria-current]{background:var(--akzent);color:var(--tinte);font:700 19px Jost,'Century Gothic',Arial,sans-serif}
-#auswahl .fuss{padding-bottom:12px}
 /* Aufnahmen */
 /* Der Schriftzug hält auf beiden Seiten dieselbe Höhe frei, damit beim Wechseln nichts springt */
-#oben.start{position:relative}#marke.weg{visibility:hidden}#akopf{position:absolute;left:max(var(--seite),env(safe-area-inset-left,0px));right:calc(var(--seite) + 60px);bottom:20px;text-wrap:wrap}
-#aufliste .aufn{display:flex;align-items:center;gap:18px;width:100%;min-height:76px;padding:12px var(--seite);text-align:left;white-space:normal;border-bottom:1px solid var(--linie);font:400 16px/1.35 Inter,system-ui,sans-serif;color:var(--leise)}#aufliste .aufn span{flex:1}#aufliste .aufn b{display:block;font:600 19px/1.3 Inter,system-ui,sans-serif;color:var(--text);overflow-wrap:anywhere}#aufliste time{font-size:18px;font-variant-numeric:tabular-nums;color:var(--text)}
+#oben.start{position:relative}#marke.weg{visibility:hidden}#akopf{position:absolute;left:max(var(--seite),env(safe-area-inset-left,0px));right:calc(var(--seite) + 64px);bottom:20px;text-wrap:wrap}
+#aufliste .aufn{border-radius:0;display:flex;align-items:center;gap:18px;width:100%;min-height:76px;padding:12px var(--seite);text-align:left;white-space:normal;border-bottom:1px solid var(--linie);font:400 16px/1.35 Inter,system-ui,sans-serif;color:var(--leise)}#aufliste .aufn span{flex:1}#aufliste .aufn b{display:block;font:600 19px/1.3 Inter,system-ui,sans-serif;color:var(--text);overflow-wrap:anywhere}#aufliste time{font-size:18px;font-variant-numeric:tabular-nums;color:var(--text)}
 #aufliste .leer{padding:36px var(--seite);display:grid;gap:18px;justify-items:start;max-width:38em}#aufliste .leer p{margin:0;font-size:19px;color:var(--leise)}
 .kopf{position:relative;background:var(--dunkel2);color:var(--hell);padding:10px var(--seite) 0}.kopf::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:600px;background:inherit}#messung{position:sticky;top:0;z-index:1;background:var(--dunkel2);color:var(--hell);padding:18px var(--seite) 22px}.kopf p{margin:12px 0 0;color:var(--hell2)}
 /* Das Band misst: jedes Stück ist so breit, wie die Folie gezeigt wurde */
-#band{display:flex;gap:2px;height:56px}#band button{min-height:0;padding:0;flex:1 1 0;background:var(--hell2);opacity:.55;justify-content:center;color:var(--dunkel);font-size:16px;overflow:hidden}#band button.ist{background:var(--akzent);opacity:1}
+#band{display:flex;gap:2px;height:56px}#band button{border-radius:0;min-height:0;padding:0;flex:1 1 0;background:var(--hell2);opacity:.55;justify-content:center;color:var(--dunkel);font-size:16px;overflow:hidden}#band button.ist{background:var(--akzent);opacity:1}
 #spieler{display:flex;align-items:center;gap:16px;margin-top:12px}#spieler button{background:var(--dunkel);color:var(--hell);min-height:52px;padding:0 22px}#spieler span{font-variant-numeric:tabular-nums;color:var(--hell2);font-size:17px}
 #abschnitte{padding-top:32px}#abschnitte .zeile{scroll-margin-top:190px;content-visibility:visible;margin-bottom:28px}#abschnitte h3{display:flex;justify-content:space-between;gap:12px;margin-bottom:10px;padding-bottom:6px}#abschnitte h3 span{font:400 16px/1.5 Inter,system-ui,sans-serif;color:var(--leise);font-variant-numeric:tabular-nums}#abschnitte .zeile p{font-size:18px}#abschnitte .zeile.ist h3{color:var(--text);box-shadow:inset 0 -3px var(--akzent)}#abschnitte .ohne{grid-template-columns:minmax(0,1fr);padding-left:var(--seite)}
 #aname{width:100%;min-height:48px;font:inherit;color:inherit;background:none;border:0;border-bottom:2px solid var(--text);border-radius:0;padding:0}
 /* Startseite */
-.seite{flex:1;min-height:0;display:flex;flex-direction:column}
-#ablage{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;width:100%;min-height:100%;padding:36px var(--seite);white-space:normal;text-align:left;font-weight:400;gap:18px}
+#ablage{border-radius:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;width:100%;min-height:100%;padding:36px var(--seite);white-space:normal;text-align:left;font-weight:400;gap:18px}
 #ablage b{font-weight:700;font-size:clamp(48px,10vw,120px);line-height:1.04;letter-spacing:-.028em}
 #ablage>span{font:400 20px/1.45 Inter,system-ui,sans-serif;color:var(--leise);max-width:32em}
 .drauf{background:var(--flaeche)!important}
 #auswahlmeldung,#vormeldung,#ameldung{padding:18px var(--seite);margin:0;background:var(--flaeche);white-space:pre-line}
-#fern{width:100%;min-height:72px;background:var(--knopf);color:var(--knopftext);font-size:20px;padding:0 var(--seite);white-space:normal;text-align:left}
+#fern{border-radius:0;width:100%;min-height:72px;background:var(--knopf);color:var(--knopftext);font-size:20px;padding:0 var(--seite);white-space:normal;text-align:left}
 #weitere{display:grid;align-items:start;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:36px 24px;padding:32px var(--seite) 0}
-#weitere button{display:block;padding:0;text-align:left;white-space:normal}#weitere b{display:block;padding-top:10px;font-size:18px;line-height:1.25;hyphens:auto;overflow-wrap:anywhere}#weitere small{display:block;padding-top:4px;font:400 15px/1.35 Inter,system-ui,sans-serif;color:var(--leise)}
+#weitere button{border-radius:0;display:block;padding:0;text-align:left;white-space:normal}#weitere b{display:block;padding-top:10px;font-size:18px;line-height:1.25;hyphens:auto;overflow-wrap:anywhere}#weitere small{display:block;padding-top:4px;font:400 15px/1.35 Inter,system-ui,sans-serif;color:var(--leise)}
 #glink{width:100%;min-height:48px;margin-top:6px;font:inherit;color:inherit;background:none;border:0;border-bottom:2px solid var(--text);border-radius:0;padding:0}#stand{font-size:15px!important}
 /* Vorbereiten */
 #kopf{position:relative;background:var(--dunkel2);color:var(--hell);padding:10px var(--seite) 28px;margin-bottom:36px}#kopf::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:600px;background:inherit}#kopf p{margin:12px 0 0;max-width:38em;color:var(--hell2)}#kopf .neben{margin-top:18px;background:var(--dunkel);color:var(--hell)}
@@ -106,12 +121,12 @@ dialog::backdrop{background:rgba(10,12,14,.62)}
 #uebung{margin:6px calc(var(--seite)*-1);padding:22px var(--seite);background:var(--flaeche);transition:background .4s;min-height:min(230px,34vh);display:flex;align-items:center}#uebung.fertig{background:var(--akzent);color:var(--tinte)}
 #uebung p{margin:0;line-height:1.2;font-size:clamp(36px,min(6vw,10vh),72px)}#uebung .wort{padding:0 .1em;margin:0 -.1em}#uebung .wort.weg{background:var(--akzent);color:var(--tinte)}
 .reihe{display:flex;flex-wrap:wrap;gap:10px}.reihe button{min-height:56px;padding:0 22px;background:var(--flaeche)}.reihe .mik,#lmik,#mik{background:var(--akzent);color:var(--tinte)}
-#einstieg .fuss{align-items:center}#einstieg .fuss .wichtig{flex:1.4}#einstieg .fuss .neben{flex:1;min-height:64px}#punkte{padding:0 10px;color:var(--leise);white-space:nowrap}
+#einstieg .fuss{align-items:center}#einstieg .fuss .wichtig{flex:1.4}#einstieg .fuss .neben{flex:1;max-width:300px;min-height:60px}#punkte{padding:0 10px;color:var(--leise);white-space:nowrap}
 @media(max-width:700px){.zeile{grid-template-columns:1fr;gap:14px;padding:0}.zeile>div:last-child{padding:0 20px}#weitere{grid-template-columns:1fr 1fr;gap:26px 16px;padding-top:24px}.muster{height:70px}}
-@media(min-width:820px){dialog{margin:0 0 0 auto;width:min(560px,100%);height:100dvh}#einstell .blattmitte{padding-top:calc(30px + var(--oben))}}
+@media(min-width:820px){dialog{margin:calc(12px + var(--oben)) 12px 12px auto;width:min(520px,100%);height:calc(100dvh - 24px - var(--oben));border-radius:28px}}
 /* Vortragen */
-#regie{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1.2fr) minmax(0,1fr)}
-#skript{overflow-y:auto;min-height:0;padding:0 40px 0 0;font-size:34px;line-height:1.36;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 72%,transparent 90%);mask-image:linear-gradient(transparent,#000 12%,#000 72%,transparent 90%)}
+#regie{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1.2fr) minmax(0,1fr)}
+#skript{overflow-y:auto;min-height:0;padding:0 40px 0 0;font-size:34px;line-height:1.36;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 66%,transparent 88%);mask-image:linear-gradient(transparent,#000 12%,#000 66%,transparent 88%)}
 #skript::-webkit-scrollbar{display:none}
 /* Leerraum als Inhalt, nicht als Innenabstand: sonst wird der Bereich höher als sein Platz */
 #skript::before,#skript::after{content:'';display:block;height:26vh}#skript::after{height:70vh}
@@ -119,28 +134,29 @@ dialog::backdrop{background:rgba(10,12,14,.62)}
 #skript b{font-size:20px;font-weight:400;line-height:1;padding:.72em 18px 0 0;text-align:right;color:var(--leise)}
 #skript p{margin:0;white-space:pre-line}#skript i{font-style:normal}#skript i.weg,#skript .punkt.weg{color:var(--gesagt)}#skript i.hier{color:var(--akzent)}
 #skript .punkt{display:block;margin-bottom:.35em;line-height:1.25}
-#blick{min-height:0;overflow-y:auto;scrollbar-width:none;padding-bottom:20px}
+#blick{min-height:0;overflow-y:auto;scrollbar-width:none;padding-bottom:var(--platz)}
 #danach{padding:28px 32px 8px 0}#danach p{margin:0}#danachart{color:var(--leise)}#stichwort{font-size:28px;line-height:1.25;font-weight:700}#stichwort .da{color:var(--akzent)}
 #gleich{display:none}
 #hinweis{padding:10px 32px 24px 0;color:var(--leise);margin:0;white-space:pre-line;font-size:16px}
 /* Leiste beim Vortragen: Mikrofon, was es versteht, von Hand blättern. Hört es zu, wird sie ganz zum Akzent. */
-#leiste{grid-column:1/-1;align-items:center;background:var(--flaeche);transition:background .25s}
-#leiste button{min-height:60px;padding:0 24px;font-size:20px;justify-content:center;background:var(--dunkel);color:var(--hell)}#leiste #mik{background:var(--akzent);color:var(--tinte)}#leiste #vor{min-width:150px}
-#leiste.an{background:var(--akzent);color:var(--tinte)}#leiste.an #mik{background:var(--tinte);color:var(--akzent)}
+#leiste{left:50%;right:auto;transform:translateX(-50%);width:min(calc(100% - 28px),880px);min-height:72px;padding:6px;border-radius:99px;align-items:center;gap:6px;pointer-events:auto}
+#leiste button{min-height:60px;padding:0 26px;font-size:20px;justify-content:center;background:color-mix(in srgb,var(--dunkel) 72%,transparent);color:var(--hell)}#leiste #mik{background:var(--akzent);color:var(--tinte)}#leiste #vor{min-width:140px}
+#leiste.an{background:linear-gradient(rgba(255,255,255,.22),transparent 45%),color-mix(in srgb,var(--akzent) 88%,transparent);color:var(--tinte)}#leiste.an button{background:var(--dunkel)}#leiste.an #mik{background:var(--tinte);color:var(--akzent)}
 #lage{flex:1;padding:0 10px;line-height:1.3;font-size:17px;font-weight:500}
 #lage:has(#gehoert:not(:empty)) #meldung.ok{display:none}#gehoert{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #zaehler{margin-left:auto;text-align:right;line-height:1.2;font-size:15px;color:var(--hell2);font-variant-numeric:tabular-nums;white-space:nowrap}#zaehler:not([hidden])+#rad{margin-left:0}#nr{font-size:20px;color:var(--hell)}
 #tun .neben{flex:none;min-width:130px}
 @media(max-width:900px) and (min-height:521px){
- #regie{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}#blick{overflow:visible;padding:0;order:0}#danach{padding:14px 20px 0}#stichwort{font-size:22px}#hinweis{display:none}
- #skript{order:1;font-size:27px;padding-right:20px;-webkit-mask-image:linear-gradient(transparent,#000 8%,#000 60%,transparent 92%);mask-image:linear-gradient(transparent,#000 8%,#000 60%,transparent 92%)}#skript::before{height:36px}#skript section{grid-template-columns:52px minmax(0,1fr)}#skript b{font-size:17px;padding-right:12px}
- #leiste{order:2}#danach{padding-bottom:10px}
+ #regie{grid-template:auto minmax(0,1fr)/minmax(0,1fr)}#blick{overflow:visible;padding:0;order:0}#danach{padding:14px 20px 0}#stichwort{font-size:22px}#hinweis{display:none}
+ #skript{order:1;font-size:27px;padding-right:20px;-webkit-mask-image:linear-gradient(transparent,#000 8%,#000 42%,transparent 70%);mask-image:linear-gradient(transparent,#000 8%,#000 42%,transparent 70%)}#skript::before{height:36px}#skript section{grid-template-columns:52px minmax(0,1fr)}#skript b{font-size:17px;padding-right:12px}
+ #danach{padding-bottom:10px}
 }
-@media(max-width:600px){#tun .neben{min-width:0;padding:8px 16px}#tun .wichtig{font-size:20px;padding:8px 10px}#akopf{font-size:32px;bottom:16px}#skript{font-size:24px}#leiste{flex-wrap:wrap;gap:8px}#lage{order:-1;flex:1 1 100%;padding:0}#lage:not(:has(:not(:empty))){display:none}#leiste button{padding:0 14px;font-size:19px;flex:1 1 auto}#leiste #vor{min-width:0}#zaehler{font-size:14px}#nr{font-size:18px}#einstieg .fuss{flex-wrap:wrap}#punkte{order:-1;flex:1 1 100%;text-align:center}}
-@media(max-height:520px){#messung{position:static}#marke{font-size:56px}#oben{padding-top:calc(var(--oben) + 6px);padding-bottom:6px;min-height:0}.fuss{padding-top:6px;padding-bottom:calc(6px + var(--unten))}.wichtig,#leiste button{min-height:50px!important}#skript{font-size:24px}#danach{padding-top:14px}#stichwort{font-size:20px}#leiste button{min-width:0!important;padding:0 16px!important}h1{font-size:34px}#reiter{padding-top:4px}#reiter a{min-height:42px}#ablage b{font-size:44px}#ablage>span{font-size:17px}}
-#leinwand{position:fixed;inset:0;background:#000;display:grid;place-items:center}
+@media(max-width:600px){#tun .neben{min-width:0;padding:8px 16px}#tun .wichtig{font-size:20px;padding:8px 10px}#akopf{font-size:32px;bottom:16px}#skript{font-size:24px}#leiste button{padding:0 12px;font-size:18px;flex:1 1 auto}/* Was es versteht, steht am Handy über der Leiste */#lage{position:absolute;left:14px;right:14px;bottom:calc(100% + 8px);padding:0;text-align:center;color:var(--hell);font-size:16px;text-shadow:0 0 10px var(--dunkel),0 0 4px var(--dunkel)}#leiste #vor{min-width:0}#zaehler{font-size:14px}#nr{font-size:18px}#einstieg .fuss{flex-wrap:wrap}#punkte{order:-1;flex:1 1 100%;text-align:center}}
+@media(max-height:520px){:root{--lh:50px;--lu:max(8px,calc(var(--unten) - 9px));--platz:calc(var(--lh) + var(--lu) + 6px)}#messung{position:static}#marke{font-size:56px}#oben,.daheim #oben{padding-top:calc(var(--oben) + 6px);padding-bottom:6px;min-height:0}.wichtig,.neben{min-height:48px!important;font-size:19px}#leiste{min-height:56px;padding:4px}#leiste button{min-height:48px;min-width:0!important;padding:0 18px}#auswahl .rollt{padding-bottom:calc(var(--platz) + 10px)}#reiter{left:var(--links);transform:none;width:300px}#auswahl .fuss{bottom:var(--lu);justify-content:flex-end}#auswahl .fuss .wichtig{width:auto}#skript{font-size:24px}#danach{padding-top:14px}#stichwort{font-size:20px}h1{font-size:34px}#ablage{padding-top:20px}#ablage b{font-size:44px}#ablage>span{font-size:17px}}
+/* Liegt über allem: Auf die Folie fürs Publikum kommt kein Übergang */
+#leinwand{z-index:10;position:fixed;inset:0;background:#000;display:grid;place-items:center}
 #leinwand .folie{width:min(100vw,177.78vh);background:#000}
-#lbar{transition:opacity .3s;flex-wrap:wrap;color:var(--text)}#lmeldung{padding:0 16px;font-size:16px;font-weight:500}#lmeldung:empty{display:none}
+#lbar{transition:opacity .3s;flex-wrap:wrap}#lmeldung{padding:0 16px;font-size:16px;font-weight:500}#lmeldung:empty{display:none}
 #leinwand.still{cursor:none}#leinwand.still #lbar{opacity:0;pointer-events:none}
 </style></head><body>
 <div id="app">
@@ -149,7 +165,7 @@ dialog::backdrop{background:rgba(10,12,14,.62)}
  <h1 id="akopf" hidden></h1>
  <button id="zurueck" hidden></button>
  <div id="zaehler" hidden><b id="nr"></b><br><span id="uhr"></span></div>
- <button id="rad" aria-label="Einstellungen"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10.11 4.12L10.36 1.12L13.64 1.12L13.89 4.12L16.23 5.09L18.54 3.15L20.85 5.46L18.91 7.77L19.88 10.11L22.88 10.36L22.88 13.64L19.88 13.89L18.91 16.23L20.85 18.54L18.54 20.85L16.23 18.91L13.89 19.88L13.64 22.88L10.36 22.88L10.11 19.88L7.77 18.91L5.46 20.85L3.15 18.54L5.09 16.23L4.12 13.89L1.12 13.64L1.12 10.36L4.12 10.11L5.09 7.77L3.15 5.46L5.46 3.15L7.77 5.09ZM15.6 12A3.6 3.6 0 1 0 8.4 12A3.6 3.6 0 1 0 15.6 12Z"/></svg></button>
+ <button id="rad" aria-label="Einstellungen"><svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="2.8" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="9" cy="17" r="2.8" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button>
 </header>
 <main id="auswahl" class="seite">
  <div class="rollt">
@@ -196,7 +212,7 @@ dialog::backdrop{background:rgba(10,12,14,.62)}
 </main>
 <nav id="reiter" aria-label="Menü"><a href="#auswahl">Präsentationen</a><a href="#aufnahmen">Aufnahmen</a></nav>
 </div>
-<dialog id="einstell" aria-labelledby="einstellkopf"><form method="dialog"><div class="blattmitte">
+<dialog id="einstell" aria-labelledby="einstellkopf"><form method="dialog"><button id="einstellzu" value="ok" aria-label="Schließen"></button><div class="blattmitte">
  <h2 id="einstellkopf" tabindex="-1" autofocus>Einstellungen</h2>
  <div class="block" id="neben"><h3>Dieser Vortrag</h3><div class="liste">
   <button type="button" class="eintrag" id="nurfolie"><span>Nur die Folie zeigen<small>Wenn der Beamer dieses Gerät spiegelt</small></span></button>
@@ -219,25 +235,25 @@ dialog::backdrop{background:rgba(10,12,14,.62)}
   <details class="fach"><summary>Claude Slides</summary><div class="fachinhalt"><span>Export, „Web page (.html)“, „Include speaker notes“ anlassen.</span></div></details>
  </div></div>
  <div class="block nurruhig"><h3>Hilfe</h3><button type="button" id="einfuehrung" class="neben">Einführung ansehen</button><p>Deine Präsentationen und Aufnahmen bleiben in diesem Browser.</p>
-  <p id="stand" data-stand="20261226-2350">Stand 26.12., 23:50 Uhr</p></div>
-</div><div class="fuss"><button class="wichtig" value="ok">Fertig</button></div></form></dialog>
+  <p id="stand" data-stand="20261228-2137">Stand 28.12., 21:37 Uhr</p></div>
+</div></form></dialog>
 <input id="datei" type="file" multiple hidden>
 <div id="leinwand" hidden><div class="folie" id="gross"></div>
  <div id="lbar" class="glas"><button id="lmik" disabled>Mikrofon an</button><button id="lrueck">Zurück</button><button id="lvor">Weiter</button><button id="voll">Vollbild</button><button id="zurregie">Mein Text</button><span id="lmeldung"></span></div></div>
 
-<script src="schrift.js?v=20261226-2350"></script>
-<script src="motor.js?v=20261226-2350"></script>
-<script src="thema.js?v=20261226-2350"></script>
-<script src="mitleser.js?v=20261226-2350"></script>
-<script src="skript.js?v=20261226-2350"></script>
-<script src="claude-slides.js?v=20261226-2350"></script>
-<script src="pptx-formen.js?v=20261226-2350"></script>
-<script src="pptx-bewegung.js?v=20261226-2350"></script>
-<script src="pptx.js?v=20261226-2350"></script>
-<script src="spielen.js?v=20261226-2350"></script>
-<script src="einlesen.js?v=20261226-2350"></script>
-<script src="hoerer.js?v=20261226-2350"></script>
-<script src="aufnahme.js?v=20261226-2350"></script>
-<script src="app.js?v=20261226-2350"></script>
-<script src="neu.js?v=20261226-2350"></script>
+<script src="schrift.js?v=20261228-2137"></script>
+<script src="motor.js?v=20261228-2137"></script>
+<script src="thema.js?v=20261228-2137"></script>
+<script src="mitleser.js?v=20261228-2137"></script>
+<script src="skript.js?v=20261228-2137"></script>
+<script src="claude-slides.js?v=20261228-2137"></script>
+<script src="pptx-formen.js?v=20261228-2137"></script>
+<script src="pptx-bewegung.js?v=20261228-2137"></script>
+<script src="pptx.js?v=20261228-2137"></script>
+<script src="spielen.js?v=20261228-2137"></script>
+<script src="einlesen.js?v=20261228-2137"></script>
+<script src="hoerer.js?v=20261228-2137"></script>
+<script src="aufnahme.js?v=20261228-2137"></script>
+<script src="app.js?v=20261228-2137"></script>
+<script src="neu.js?v=20261228-2137"></script>
 </body></html>
