@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Freihand">
 <meta name="theme-color" content="#F9F9F8">
-<script src="farben.js?v=20261228-2137"></script>
+<script src="farben.js?v=20261228-2157"></script>
 <script>if(navigator.standalone||matchMedia("(display-mode:standalone)").matches)document.documentElement.classList.add("daheim")</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..600&family=Jost:wght@400..700&display=swap">
 <style>
@@ -18,8 +18,8 @@
  --lh:62px;--lu:max(14px,calc(var(--unten) - 3px));--platz:calc(var(--lh) + var(--lu) + 12px)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-html{background:var(--dunkel);-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--dunkel);-webkit-tap-highlight-color:transparent;overscroll-behavior:none;color:var(--text);font:17px/1.45 Inter,system-ui,Arial,sans-serif;overflow:hidden}
+html{background:var(--dunkel2);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--dunkel2);-webkit-tap-highlight-color:transparent;overscroll-behavior:none;color:var(--text);font:17px/1.45 Inter,system-ui,Arial,sans-serif;overflow:hidden}
 h1,h2,button,.knopf,#skript,#stichwort,#nr{font-family:Jost,'Century Gothic',Arial,sans-serif}
 h1{font-weight:700;font-size:clamp(34px,4.6vw,60px);line-height:1.04;letter-spacing:-.02em;margin:0;text-wrap:balance}
 h2{font-weight:700;font-size:clamp(34px,8.6vw,44px);line-height:1.05;letter-spacing:-.018em;margin:0}h3{font:700 20px/1.25 Jost,'Century Gothic',Arial,sans-serif;margin:0}
@@ -37,16 +37,20 @@ button:disabled{opacity:.45;cursor:default}
 .unsichtbar{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* Kopf: auf jeder Seite dieselbe Stelle für Rückweg und Zahnrad */
 #app{position:relative;height:100%;height:100dvh;display:flex;flex-direction:column;background:var(--grund)}
-#oben{flex:none;display:flex;align-items:center;gap:14px;background:linear-gradient(var(--dunkel) calc(var(--oben) + 2px),color-mix(in srgb,var(--dunkel2) 45%,var(--dunkel)) calc(var(--oben) + 16px),color-mix(in srgb,var(--dunkel2) 85%,var(--dunkel)) calc(var(--oben) + 34px),var(--dunkel2) calc(var(--oben) + 52px));color:var(--hell);padding:calc(var(--oben) + 14px) var(--rechts) 12px var(--links);min-height:calc(var(--oben) + 72px)}
+#oben{flex:none;display:flex;align-items:center;gap:14px;position:relative;z-index:4;background:var(--dunkel2);color:var(--hell);padding:calc(var(--oben) + 14px) var(--rechts) 12px var(--links);min-height:calc(var(--oben) + 72px)}
 /* Vom Home-Bildschirm gestartet, legt iOS oben einen Weichzeichner über die ersten Zeilen: deshalb dort etwas mehr Luft */
 .daheim #oben{padding-top:calc(var(--oben) + 30px);min-height:calc(var(--oben) + 88px)}
 #rad{flex:none;margin-left:auto;width:48px;height:48px;min-height:0;padding:0;justify-content:center}
-#oben.start{align-items:flex-start;padding-bottom:18px}#marke{font-size:clamp(64px,13vw,116px);line-height:1.1;letter-spacing:0;padding-top:6px}
+/* Darunter läuft der Inhalt weich weg. Beim Vortragen nicht, dort beginnt gleich die Folie. */
+#oben:not(.start)::after{content:'';position:absolute;left:0;right:0;top:100%;height:34px;background:linear-gradient(var(--dunkel2),color-mix(in srgb,var(--dunkel2) 72%,transparent) 25%,color-mix(in srgb,var(--dunkel2) 35%,transparent) 55%,color-mix(in srgb,var(--dunkel2) 10%,transparent) 80%,transparent);pointer-events:none}#app:has(#regie:not([hidden])) #oben::after{display:none}
+/* Auf den beiden Hauptseiten gibt es keine Überschrift: Die Regler schweben, darunter läuft die Seite in die Farbe aus wie am unteren Rand */
+#oben.start{position:absolute;z-index:4;inset:0 0 auto;min-height:0;height:calc(var(--luft) + 62px);align-items:flex-start;pointer-events:none;background:linear-gradient(var(--dunkel2) calc(var(--oben) + 8px),color-mix(in srgb,var(--dunkel2) 92%,transparent),color-mix(in srgb,var(--dunkel2) 80%,transparent),color-mix(in srgb,var(--dunkel2) 66%,transparent),color-mix(in srgb,var(--dunkel2) 50%,transparent),color-mix(in srgb,var(--dunkel2) 35%,transparent),color-mix(in srgb,var(--dunkel2) 22%,transparent),color-mix(in srgb,var(--dunkel2) 10%,transparent),color-mix(in srgb,var(--dunkel2) 3%,transparent),transparent)}#oben.start #rad{pointer-events:auto}
+:root{--luft:calc(var(--oben) + 14px)}.daheim{--luft:calc(var(--oben) + 30px)}
 #zurueck{height:48px;min-height:0;margin-left:-8px;padding:0 18px 0 15px;font:500 17px/1.2 Inter,system-ui,sans-serif}#zurueck::before{content:'';flex:none;width:10px;height:10px;margin:0 9px 0 4px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg)}
 /* Unten schwebt, was man antippt. Der Inhalt läuft darunter durch und blendet aus. */
 .seite{flex:1;min-height:0;display:flex;flex-direction:column}
 .rollt{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(var(--lu) + 100px);scroll-padding:24px 0 calc(var(--lu) + 90px)}
-#auswahl .rollt{padding-bottom:calc(var(--platz) + 84px)}#aufliste.rollt{padding-bottom:calc(var(--platz) + 20px)}
+:is(#auswahl .rollt,#aufliste.rollt){padding-top:calc(var(--luft) + 62px)}#auswahl .rollt{padding-bottom:calc(var(--platz) + 84px)}#aufliste.rollt{padding-bottom:calc(var(--platz) + 20px)}
 #app::after{content:'';position:absolute;z-index:3;inset:auto 0 0;height:calc(var(--platz)*2);background:linear-gradient(transparent,color-mix(in srgb,var(--dunkel2) 3%,transparent),color-mix(in srgb,var(--dunkel2) 10%,transparent),color-mix(in srgb,var(--dunkel2) 22%,transparent),color-mix(in srgb,var(--dunkel2) 35%,transparent),color-mix(in srgb,var(--dunkel2) 50%,transparent),color-mix(in srgb,var(--dunkel2) 65%,transparent),color-mix(in srgb,var(--dunkel2) 78%,transparent),color-mix(in srgb,var(--dunkel2) 90%,transparent),color-mix(in srgb,var(--dunkel2) 97%,transparent),var(--dunkel2));pointer-events:none}#app:has(#einstieg:not([hidden]))::after{display:none}
 .fuss{position:absolute;z-index:4;left:0;right:0;bottom:var(--lu);padding:0 var(--rechts) 0 var(--links);display:flex;justify-content:center;gap:10px;pointer-events:none}.fuss>*{pointer-events:auto}.fuss>.wichtig{max-width:480px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
 #auswahl .fuss{bottom:var(--platz)}#einstieg .fuss{position:static;padding-bottom:var(--lu)}#einstieg .fuss .wichtig{box-shadow:none}
@@ -82,10 +86,8 @@ dialog::backdrop{background:rgba(10,12,14,.62)}
 .glas>button{min-height:52px;padding:0 20px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 /* Aufnahmen */
-/* Der Schriftzug hält auf beiden Seiten dieselbe Höhe frei, damit beim Wechseln nichts springt */
-#oben.start{position:relative}#marke.weg{visibility:hidden}#akopf{position:absolute;left:max(var(--seite),env(safe-area-inset-left,0px));right:calc(var(--seite) + 64px);bottom:20px;text-wrap:wrap}
 #aufliste .aufn{border-radius:0;display:flex;align-items:center;gap:18px;width:100%;min-height:76px;padding:12px var(--seite);text-align:left;white-space:normal;border-bottom:1px solid var(--linie);font:400 16px/1.35 Inter,system-ui,sans-serif;color:var(--leise)}#aufliste .aufn span{flex:1}#aufliste .aufn b{display:block;font:600 19px/1.3 Inter,system-ui,sans-serif;color:var(--text);overflow-wrap:anywhere}#aufliste time{font-size:18px;font-variant-numeric:tabular-nums;color:var(--text)}
-#aufliste .leer{padding:36px var(--seite);display:grid;gap:18px;justify-items:start;max-width:38em}#aufliste .leer p{margin:0;font-size:19px;color:var(--leise)}
+#aufliste .leer{padding:14px var(--seite);display:grid;gap:18px;justify-items:start;max-width:38em}#aufliste .leer p{margin:0;font-size:19px;color:var(--leise)}
 .kopf{position:relative;background:var(--dunkel2);color:var(--hell);padding:10px var(--seite) 0}.kopf::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:600px;background:inherit}#messung{position:sticky;top:0;z-index:1;background:var(--dunkel2);color:var(--hell);padding:18px var(--seite) 22px}.kopf p{margin:12px 0 0;color:var(--hell2)}
 /* Das Band misst: jedes Stück ist so breit, wie die Folie gezeigt wurde */
 #band{display:flex;gap:2px;height:56px}#band button{border-radius:0;min-height:0;padding:0;flex:1 1 0;background:var(--hell2);opacity:.55;justify-content:center;color:var(--dunkel);font-size:16px;overflow:hidden}#band button.ist{background:var(--akzent);opacity:1}
@@ -99,7 +101,7 @@ dialog::backdrop{background:rgba(10,12,14,.62)}
 .drauf{background:var(--flaeche)!important}
 #auswahlmeldung,#vormeldung,#ameldung{padding:18px var(--seite);margin:0;background:var(--flaeche);white-space:pre-line}
 #fern{border-radius:0;width:100%;min-height:72px;background:var(--knopf);color:var(--knopftext);font-size:20px;padding:0 var(--seite);white-space:normal;text-align:left}
-#weitere{display:grid;align-items:start;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:36px 24px;padding:32px var(--seite) 0}
+#weitere{display:grid;align-items:start;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:36px 24px;padding:10px var(--seite) 0}
 #weitere button{border-radius:0;display:block;padding:0;text-align:left;white-space:normal}#weitere b{display:block;padding-top:10px;font-size:18px;line-height:1.25;hyphens:auto;overflow-wrap:anywhere}#weitere small{display:block;padding-top:4px;font:400 15px/1.35 Inter,system-ui,sans-serif;color:var(--leise)}
 #glink{width:100%;min-height:48px;margin-top:6px;font:inherit;color:inherit;background:none;border:0;border-bottom:2px solid var(--text);border-radius:0;padding:0}#stand{font-size:15px!important}
 /* Vorbereiten */
@@ -122,7 +124,7 @@ dialog::backdrop{background:rgba(10,12,14,.62)}
 #uebung p{margin:0;line-height:1.2;font-size:clamp(36px,min(6vw,10vh),72px)}#uebung .wort{padding:0 .1em;margin:0 -.1em}#uebung .wort.weg{background:var(--akzent);color:var(--tinte)}
 .reihe{display:flex;flex-wrap:wrap;gap:10px}.reihe button{min-height:56px;padding:0 22px;background:var(--flaeche)}.reihe .mik,#lmik,#mik{background:var(--akzent);color:var(--tinte)}
 #einstieg .fuss{align-items:center}#einstieg .fuss .wichtig{flex:1.4}#einstieg .fuss .neben{flex:1;max-width:300px;min-height:60px}#punkte{padding:0 10px;color:var(--leise);white-space:nowrap}
-@media(max-width:700px){.zeile{grid-template-columns:1fr;gap:14px;padding:0}.zeile>div:last-child{padding:0 20px}#weitere{grid-template-columns:1fr 1fr;gap:26px 16px;padding-top:24px}.muster{height:70px}}
+@media(max-width:700px){.zeile{grid-template-columns:1fr;gap:14px;padding:0}.zeile>div:last-child{padding:0 20px}#weitere{grid-template-columns:1fr 1fr;gap:26px 16px}.muster{height:70px}}
 @media(min-width:820px){dialog{margin:calc(12px + var(--oben)) 12px 12px auto;width:min(520px,100%);height:calc(100dvh - 24px - var(--oben));border-radius:28px}}
 /* Vortragen */
 #regie{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1.2fr) minmax(0,1fr)}
@@ -151,8 +153,8 @@ dialog::backdrop{background:rgba(10,12,14,.62)}
  #skript{order:1;font-size:27px;padding-right:20px;-webkit-mask-image:linear-gradient(transparent,#000 8%,#000 42%,transparent 70%);mask-image:linear-gradient(transparent,#000 8%,#000 42%,transparent 70%)}#skript::before{height:36px}#skript section{grid-template-columns:52px minmax(0,1fr)}#skript b{font-size:17px;padding-right:12px}
  #danach{padding-bottom:10px}
 }
-@media(max-width:600px){#tun .neben{min-width:0;padding:8px 16px}#tun .wichtig{font-size:20px;padding:8px 10px}#akopf{font-size:32px;bottom:16px}#skript{font-size:24px}#leiste button{padding:0 12px;font-size:18px;flex:1 1 auto}/* Was es versteht, steht am Handy über der Leiste */#lage{position:absolute;left:14px;right:14px;bottom:calc(100% + 8px);padding:0;text-align:center;color:var(--hell);font-size:16px;text-shadow:0 0 10px var(--dunkel),0 0 4px var(--dunkel)}#leiste #vor{min-width:0}#zaehler{font-size:14px}#nr{font-size:18px}#einstieg .fuss{flex-wrap:wrap}#punkte{order:-1;flex:1 1 100%;text-align:center}}
-@media(max-height:520px){:root{--lh:50px;--lu:max(8px,calc(var(--unten) - 9px));--platz:calc(var(--lh) + var(--lu) + 6px)}#messung{position:static}#marke{font-size:56px}#oben,.daheim #oben{padding-top:calc(var(--oben) + 6px);padding-bottom:6px;min-height:0}.wichtig,.neben{min-height:48px!important;font-size:19px}#leiste{min-height:56px;padding:4px}#leiste button{min-height:48px;min-width:0!important;padding:0 18px}#auswahl .rollt{padding-bottom:calc(var(--platz) + 10px)}#reiter{left:var(--links);transform:none;width:300px}#auswahl .fuss{bottom:var(--lu);justify-content:flex-end}#auswahl .fuss .wichtig{width:auto}#skript{font-size:24px}#danach{padding-top:14px}#stichwort{font-size:20px}h1{font-size:34px}#ablage{padding-top:20px}#ablage b{font-size:44px}#ablage>span{font-size:17px}}
+@media(max-width:600px){#tun .neben{min-width:0;padding:8px 16px}#tun .wichtig{font-size:20px;padding:8px 10px}#skript{font-size:24px}#leiste button{padding:0 12px;font-size:18px;flex:1 1 auto}/* Was es versteht, steht am Handy über der Leiste */#lage{position:absolute;left:14px;right:14px;bottom:calc(100% + 8px);padding:0;text-align:center;color:var(--hell);font-size:16px;text-shadow:0 0 10px var(--dunkel),0 0 4px var(--dunkel)}#leiste #vor{min-width:0}#zaehler{font-size:14px}#nr{font-size:18px}#einstieg .fuss{flex-wrap:wrap}#punkte{order:-1;flex:1 1 100%;text-align:center}}
+@media(max-height:520px){:root,.daheim{--luft:calc(var(--oben) + 6px);--lh:50px;--lu:max(8px,calc(var(--unten) - 9px));--platz:calc(var(--lh) + var(--lu) + 6px)}#messung{position:static}#oben,.daheim #oben{padding-top:calc(var(--oben) + 6px);padding-bottom:6px;min-height:0}.wichtig,.neben{min-height:48px!important;font-size:19px}#leiste{min-height:56px;padding:4px}#leiste button{min-height:48px;min-width:0!important;padding:0 18px}#auswahl .rollt{padding-bottom:calc(var(--platz) + 10px)}#reiter{left:var(--links);transform:none;width:300px}#auswahl .fuss{bottom:var(--lu);justify-content:flex-end}#auswahl .fuss .wichtig{width:auto}#skript{font-size:24px}#danach{padding-top:14px}#stichwort{font-size:20px}h1{font-size:34px}#ablage{padding-top:20px}#ablage b{font-size:44px}#ablage>span{font-size:17px}}
 /* Liegt über allem: Auf die Folie fürs Publikum kommt kein Übergang */
 #leinwand{z-index:10;position:fixed;inset:0;background:#000;display:grid;place-items:center}
 #leinwand .folie{width:min(100vw,177.78vh);background:#000}
@@ -161,8 +163,7 @@ dialog::backdrop{background:rgba(10,12,14,.62)}
 </style></head><body>
 <div id="app">
 <header id="oben">
- <h1 id="marke" aria-label="Freihand"></h1>
- <h1 id="akopf" hidden></h1>
+ <h1 id="akopf" class="unsichtbar"></h1>
  <button id="zurueck" hidden></button>
  <div id="zaehler" hidden><b id="nr"></b><br><span id="uhr"></span></div>
  <button id="rad" aria-label="Einstellungen"><svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="2.8" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="9" cy="17" r="2.8" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button>
@@ -235,25 +236,25 @@ dialog::backdrop{background:rgba(10,12,14,.62)}
   <details class="fach"><summary>Claude Slides</summary><div class="fachinhalt"><span>Export, „Web page (.html)“, „Include speaker notes“ anlassen.</span></div></details>
  </div></div>
  <div class="block nurruhig"><h3>Hilfe</h3><button type="button" id="einfuehrung" class="neben">Einführung ansehen</button><p>Deine Präsentationen und Aufnahmen bleiben in diesem Browser.</p>
-  <p id="stand" data-stand="20261228-2137">Stand 28.12., 21:37 Uhr</p></div>
+  <p id="stand" data-stand="20261228-2157">Stand 28.12., 21:57 Uhr</p></div>
 </div></form></dialog>
 <input id="datei" type="file" multiple hidden>
 <div id="leinwand" hidden><div class="folie" id="gross"></div>
  <div id="lbar" class="glas"><button id="lmik" disabled>Mikrofon an</button><button id="lrueck">Zurück</button><button id="lvor">Weiter</button><button id="voll">Vollbild</button><button id="zurregie">Mein Text</button><span id="lmeldung"></span></div></div>
 
-<script src="schrift.js?v=20261228-2137"></script>
-<script src="motor.js?v=20261228-2137"></script>
-<script src="thema.js?v=20261228-2137"></script>
-<script src="mitleser.js?v=20261228-2137"></script>
-<script src="skript.js?v=20261228-2137"></script>
-<script src="claude-slides.js?v=20261228-2137"></script>
-<script src="pptx-formen.js?v=20261228-2137"></script>
-<script src="pptx-bewegung.js?v=20261228-2137"></script>
-<script src="pptx.js?v=20261228-2137"></script>
-<script src="spielen.js?v=20261228-2137"></script>
-<script src="einlesen.js?v=20261228-2137"></script>
-<script src="hoerer.js?v=20261228-2137"></script>
-<script src="aufnahme.js?v=20261228-2137"></script>
-<script src="app.js?v=20261228-2137"></script>
-<script src="neu.js?v=20261228-2137"></script>
+<script src="schrift.js?v=20261228-2157"></script>
+<script src="motor.js?v=20261228-2157"></script>
+<script src="thema.js?v=20261228-2157"></script>
+<script src="mitleser.js?v=20261228-2157"></script>
+<script src="skript.js?v=20261228-2157"></script>
+<script src="claude-slides.js?v=20261228-2157"></script>
+<script src="pptx-formen.js?v=20261228-2157"></script>
+<script src="pptx-bewegung.js?v=20261228-2157"></script>
+<script src="pptx.js?v=20261228-2157"></script>
+<script src="spielen.js?v=20261228-2157"></script>
+<script src="einlesen.js?v=20261228-2157"></script>
+<script src="hoerer.js?v=20261228-2157"></script>
+<script src="aufnahme.js?v=20261228-2157"></script>
+<script src="app.js?v=20261228-2157"></script>
+<script src="neu.js?v=20261228-2157"></script>
 </body></html>

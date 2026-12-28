@@ -54,9 +54,9 @@ function ansicht() {
   for (const n of ANSICHTEN) $(n).hidden = n !== a; setzeVortrag(['regie', 'leinwand'].includes(a), a); zeigeOben(a);
   if (a !== 'einstieg') uebungAus(); if (a === 'einstieg') zeigeSchritt(); zu(); if (a === 'auswahl') zeigeListe(); if (a === 'aufnahmen') zeigeAufnahmen(); if (a === 'aufnahme') zeigeAufnahme(); else tonWeg(); if (!['regie', 'leinwand'].includes(a)) schliesseAufnahme(); if (a === 'vorbereiten') zeigeVorbereitung(); if (a === 'regie' || a === 'leinwand') zeichne(true); if (a === 'leinwand') wach(); meldung();
 }
-/* Der Kopf: auf der Startseite der Schriftzug, sonst der Rückweg, rechts immer die Regler für die Einstellungen */
+/* Der Kopf: links der Rückweg, außer auf den beiden Hauptseiten, rechts immer die Regler für die Einstellungen */
 function zeigeOben(a) {
-  $('oben').hidden = ['einstieg', 'leinwand'].includes(a); $('oben').classList.toggle('start', ['auswahl', 'aufnahmen'].includes(a)); $('akopf').hidden = a !== 'aufnahmen'; $('reiter').hidden = !['auswahl', 'aufnahmen'].includes(a); [...$('reiter').children].forEach(x => x.hash === '#' + a ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current')); $('marke').hidden = !['auswahl', 'aufnahmen'].includes(a); $('marke').classList.toggle('weg', a === 'aufnahmen'); $('zaehler').hidden = a !== 'regie';
+  $('oben').hidden = ['einstieg', 'leinwand'].includes(a); $('oben').classList.toggle('start', ['auswahl', 'aufnahmen'].includes(a)); $('akopf').hidden = !['auswahl', 'aufnahmen'].includes(a); $('akopf').textContent = a === 'aufnahmen' ? 'Aufnahmen' : 'Präsentationen'; $('reiter').hidden = !['auswahl', 'aufnahmen'].includes(a); [...$('reiter').children].forEach(x => x.hash === '#' + a ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current')); $('zaehler').hidden = a !== 'regie';
   $('zurueck').hidden = ['auswahl', 'aufnahmen'].includes(a); $('zurueck').textContent = a === 'regie' ? 'Beenden' : a === 'aufnahme' ? 'Aufnahmen' : 'Präsentationen';
 }
 const gehe = h => { if (location.hash === '#' + h) ansicht(); else location.hash = h; };
@@ -86,7 +86,7 @@ async function nimmDateien(fl, zuDeck) {
 const linkId = t => (t.match(/docs\.google\.com\/presentation\/(?:u\/\d+\/)?d\/([\w-]{20,})/) || [])[1];
 $('glink').oninput = () => { const id = linkId($('glink').value); $('gladen').hidden = !id; if (id) $('gladen').href = `https://docs.google.com/presentation/d/${id}/export/pptx`; $('ghinweis').textContent = id ? 'Lädt die Präsentation als PowerPoint auf dein Gerät. Leg die Datei dann über „Neue Präsentation“ rein.' : ''; };
 let zuWem = null; const waehle = d => { zuWem = d; $('datei').value = ''; $('datei').click(); };
-$('datei').onchange = e => nimmDateien(e.target.files, zuWem); $('marke').append(schreibe('Freihand')); $('ablage').onclick = $('neuedatei').onclick = () => waehle(null);
+$('datei').onchange = e => nimmDateien(e.target.files, zuWem); $('ablage').onclick = $('neuedatei').onclick = () => waehle(null);
 addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('drauf'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drauf'); });
 addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('drauf'); if (['auswahl', 'vorbereiten'].includes(wo())) nimmDateien(e.dataTransfer.files, wo() === 'vorbereiten' && V && !V.fest ? V : null); });
 $('fern').onclick = () => { V = null; motor = null; z = { d: fremd.d, i: fremd.i, v: fremd.v }; gehe('regie'); };
@@ -142,7 +142,7 @@ async function nimmAuf() { if (!V || V.fest || probe || uebung || recJetzt() ===
 async function schliesseAufnahme() { if (!Mitschnitt.an) return; const a = await Mitschnitt.ende(); if (!a) return; if (wo() === 'aufnahmen') zeigeAufnahmen(); if (wo() === 'vorbereiten' && $('vormeldung').hidden) { $('vormeldung').hidden = false; $('vormeldung').textContent = `${a.ton ? 'Ton' : 'Mitschrift'} gesichert, ${uhrzeit(a.dauer)} Minuten. Du findest sie unter „Aufnahmen“.`; } }
 let A = null, tonAdr = '';
 async function zeigeAufnahmen() {
-  const l = await Mitschnitt.alle(); if (wo() !== 'aufnahmen') return; $('akopf').textContent = l.length ? zahl(l.length, 'Aufnahme', 'Aufnahmen') : 'Noch keine Aufnahme';
+  const l = await Mitschnitt.alle(); if (wo() !== 'aufnahmen') return;
   $('aufliste').replaceChildren(...l.map(a => neu('button', { className: 'aufn', onclick: () => { A = a; gehe('aufnahme'); } }, neu('span', {}, neu('b', { textContent: a.titel }), `${wann(a.t)}. ${a.art}, ${zahl(folienZahl(a), 'Folie', 'Folien')}, ${a.ton ? 'mit Ton' : 'Mitschrift'}`), neu('time', { textContent: uhrzeit(a.dauer) }))),
     ...(l.length ? [] : [neu('div', { className: 'leer' }, neu('p', { textContent: recJetzt() === 'aus' ? 'Aufnehmen ist gerade ausgeschaltet. Du kannst es in den Einstellungen wieder anschalten.' : 'Sobald beim Vortragen das Mikrofon an ist, schreibe ich mit. Danach siehst du hier, was du zu welcher Folie gesagt hast und wie lange sie dran war.' }), neu('button', { className: 'neben', textContent: 'Aufnahme einstellen', onclick: () => $('rad').click() }))]));
 }
