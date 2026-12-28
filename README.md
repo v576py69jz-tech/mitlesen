@@ -64,11 +64,11 @@ In Safari öffnen und die Diktierfunktion einschalten (Einstellungen, Allgemein,
 
 ## Aufbau der App
 
-Unten zwei Bereiche: Präsentationen und Aufnahmen. Alles Weitere steckt in den Einstellungen oben rechts, auf jeder Seite an derselben Stelle. Was gerade offen ist (Präsentation, Vortrag oder Aufnahme), steht dort zuerst.
+Unten zwei Bereiche: Präsentationen und Aufnahmen. Oben auf der Startseite steht, was du zuletzt vorgetragen hast. Alles Weitere steckt in den Einstellungen hinter den Reglern. Was gerade offen ist (Präsentation, Vortrag oder Aufnahme), steht dort zuerst.
 
 ## Aufnahmen
 
-Ist beim Vortragen das Mikrofon an, entsteht eine Mitschrift: was zu welcher Folie gesagt wurde und wie lange sie dran war. In den Einstellungen lässt sich stattdessen „Ton“ oder „Nichts“ wählen. In Safari, also auf iPhone und iPad, schließen sich Ton und Zuhören aus: Mit „Ton“ blättert man dort selbst. Alles liegt nur im Browser (`aufnahme.js`), sichern als Text oder Tondatei.
+Ist beim Vortragen das Mikrofon an, entsteht eine Mitschrift: was zu welcher Folie gesagt wurde und wie lange sie dran war. Nach der letzten Folie sagt die Auswertung, ob du länger oder kürzer gebraucht hast als geplant und an welchen Folien es lag. Geplant heißt: dein Skript bei 130 Wörtern in der Minute. In den Einstellungen lässt sich stattdessen „Ton“ oder „Nichts“ wählen. In Safari, also auf iPhone und iPad, schließen sich Ton und Zuhören aus: Mit „Ton“ blättert man dort selbst. Alles liegt nur im Browser (`aufnahme.js`), sichern als Text oder Tondatei.
 
 ## Farbe, Einführung, Sichern
 

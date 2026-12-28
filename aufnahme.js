@@ -19,8 +19,8 @@
   g.Mitschnitt = {
     get an() { return !!m; },
     /* Beginnt eine Aufnahme oder setzt sie nach einer Pause fort */
-    async weiter({ deck, titel, art, folie, ton }) {
-      if (!m) { m = { a: { id: 'a' + Date.now().toString(36), deck, titel, art, t: Date.now(), dauer: 0, ton: '', abschnitte: [{ ...folie, ab: 0, text: '' }] }, vorher: 0, seit: 0, satz: [], weg: 0, schreibt: Promise.resolve() }; m.uhr = setInterval(() => m?.seit && merke(), 5000); }
+    async weiter({ deck, titel, art, folie, ton, plan }) {
+      if (!m) { m = { a: { id: 'a' + Date.now().toString(36), deck, titel, art, plan, t: Date.now(), dauer: 0, ton: '', abschnitte: [{ ...folie, ab: 0, text: '' }] }, vorher: 0, seit: 0, satz: [], weg: 0, schreibt: Promise.resolve() }; m.uhr = setInterval(() => m?.seit && merke(), 5000); }
       const ich = m; if (!ich.seit) ich.seit = Date.now(); if (ich.r) { if (ich.r.state === 'paused') { ich.strom.getTracks().forEach(t => { t.enabled = true; }); ich.r.resume(); } } else if (ton && !ich.versucht) { ich.versucht = true; await mikro(ich); }
     },
     pause() { if (!m?.seit) return; m.vorher = zeit(); m.seit = 0; if (m.r?.state === 'recording') { m.r.pause(); m.strom.getTracks().forEach(t => { t.enabled = false; }); } merke(); },
